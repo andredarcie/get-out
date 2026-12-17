@@ -186,3 +186,13 @@ preto e branco, e usá-las no jogo.
   bundle); tour Playwright `scripts/shot-place-images.js` percorre o mapa e
   fotografa os eventos no jogo — imagens revelam na moldura em P&B
   (`test-artifacts/tour-*.png`).
+
+## 2026-12-17 — Get Out solo
+Pedido: partir de ee09e60, jogar com apenas um personagem e levar o estilo dos portáteis LCD dos anos 80/90 a toda a interface, inclusive dados.
+Base conferida. Preservar os 20 setores, o mapa 5×4 e a grade local 5×3. Dmytro será o único sobrevivente controlado.
+
+### Implementação e verificação
+- A jornada solo usa o mapa original, um único estado de sanidade e aflição, 18 encontros e dois caminhos na fronteira. As antigas páginas e os controladores de grupo foram substituídos.
+- Visor SVG com impressão por setor, silhuetas segmentadas, dados sincronizados, botões reais no DOM e atalhos. A camada decorativa da moldura deixou de interceptar os toques. Separados B e alto-falante na vertical, jogador e alerta em células contíguas.
+- Cliente da skill executado na estação e nos Correios, inclusive rolagem. TypeScript estrito, Parcel e teste de ponta a ponta passaram. Tanto o build servido quanto o arquivo HTML offline passaram. Busca em largura alcançou 20/20 setores. Capturas de 320×568, 390×844, 844×390, 768×1024 e 1366×768 em test-artifacts/lcd.
+- Para a próxima rodada, testar também num aparelho físico e avaliar o equilíbrio entre o caminho direto e os desvios. Os simuladores antigos de quatro personagens não são testes da partida atual.

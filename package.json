@@ -19,5 +19,9 @@
         "@parcel/transformer-raw"
       ]
     }
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/chakra-petch": "^5.3.1"
   }
 }

@@ -9,6 +9,10 @@ export class AudioManager {
 
     // ─── Core ─────────────────────────────────────────────────────────────
 
+    setMuted(muted:boolean) {
+        if (this.masterGain) this.masterGain.gain.value = muted ? 0 : 0.70;
+    }
+
     private getCtx(): AudioContext {
         if (!this.ctx) {
             this.ctx = new AudioContext();
@@ -131,11 +135,12 @@ export class AudioManager {
     }
 
     // ─── Dice rolling ─────────────────────────────────────────────────────
-    // FSK burst — sounds like the computer reading random data from tape
-    // while "rolling" the result. Distinctly Soviet-computer.
+    // One tick per face, synchronized with the twelve positions on the display.
 
     public playDiceSound(): void {
-        this.fsk(0.480, 0, 0.068, 1200, 2400);
+        for (let i = 0; i < 12; i++) {
+            this.buzzer(i % 2 ? 690 : 940, 0.026, 0.044, i * 0.09);
+        }
     }
 
     // ─── Dice settle ──────────────────────────────────────────────────────

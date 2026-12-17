@@ -386,7 +386,7 @@ export const WORLD_SECTORS: WorldSector[] = [
         exits: { n: true, s: false, e: true, w: true },
         objects: [
             { id: 'camp-sign', col: 3, row: 0, kind: 'sign', label: 'Norte: Fronteira ▲', solid: true },
-            { id: 'camp-cache', col: 1, row: 0, kind: 'cache', label: 'Mala da família', solid: true },
+            { id: 'camp-cache', col: 1, row: 0, kind: 'cache', label: 'Mala de viagem', solid: true },
         ],
     },
     {

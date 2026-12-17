@@ -1,34 +1,110 @@
-import { Event } from '../entities/Event';
-import { DmytroEventSeeds } from './DmytroEventSeeds';
-import { MykolaEventSeeds } from './MykolaEventSeeds';
-import { OlenaEventSeeds } from './OlenaEventSeeds';
-import { SofiiaEventSeeds } from './SofiiaEventSeeds';
-import { StoryEventSeeds } from './StoryEventSeeds';
+// The keys are the titles inscribed on the world map.
+type Test = { action: string; avoid: string; target: 3 | 4; status: string; success: string };
+type Search = { loot: true };
+type Story = { refuge: true } | { border: true };
+export type Encounter = { text: string } & (Test | Search | Story);
 
-/**
- * Registro central de eventos. Cada nó do mapa aponta para um
- * evento pelo título; este registro monta todos e resolve a busca.
- */
-export class EventSeeds {
-    private _events: Event[];
-
-    constructor() {
-        this._events = [];
-    }
-
-    start() {
-        this._events.push(...DmytroEventSeeds.createDmytroEvents());
-        this._events.push(...MykolaEventSeeds.createMykolaEvents());
-        this._events.push(...OlenaEventSeeds.createOlenaEvents());
-        this._events.push(...SofiiaEventSeeds.createSofiiaEvents());
-        this._events.push(...StoryEventSeeds.createStoryEvents());
-    }
-
-    get events() {
-        return this._events;
-    }
-
-    public getEventByTitle(title: string): Event | null {
-        return this._events.find((event) => event.title === title) ?? null;
-    }
-}
+export const encounters: Record<string, Encounter> = {
+    'Olhos.': {
+        text: 'O hospital observa. Uma janela pisca.',
+        action: 'Encarar',
+        avoid: 'Apressar o passo',
+        target: 3,
+        status: 'Paranoia',
+        success: 'Só uma cortina ao vento.',
+    },
+    'Sussurros.': {
+        text: 'O berçário canta baixinho. Você conhece a voz.',
+        action: 'Ouvir',
+        avoid: 'Tapar os ouvidos',
+        target: 3,
+        status: 'Desespero',
+        success: 'A canção termina. Silêncio.',
+    },
+    'Escombros.': {
+        text: 'Quatro corpos. Quatro mochilas na neve.',
+        action: 'Olhar',
+        avoid: 'Desviar',
+        target: 3,
+        status: 'Ansiedade',
+        success: 'Você faz uma prece e segue.',
+    },
+    'Gritos.': {
+        text: 'Sinal de recreio. O pátio está vazio.',
+        action: 'Entrar',
+        avoid: 'Contornar',
+        target: 4,
+        status: 'Trauma',
+        success: 'Você fica até o eco morrer.',
+    },
+    'Silêncio.': {
+        text: 'A piscina seca. O silêncio pesa no peito.',
+        action: 'Atravessar',
+        avoid: 'Gritar',
+        target: 3,
+        status: 'Depressão',
+        success: 'Um azulejo de cada vez.',
+    },
+    'Espelho.': {
+        text: 'Um rosto rachado. Quase o seu.',
+        action: 'Virar o espelho',
+        avoid: 'Encarar',
+        target: 3,
+        status: 'Culpa',
+        success: 'Atrás do vidro, a saída.',
+    },
+    'Choro.': {
+        text: 'Um choro na creche. Não há mais crianças aqui.',
+        action: 'Procurar',
+        avoid: 'Ignorar',
+        target: 3,
+        status: 'Pânico',
+        success: 'Um brinquedo. Pilha fraca.',
+    },
+    'Sasha.': {
+        text: 'O balanço vazio range. Você se lembra de Sasha.',
+        action: 'Dizer adeus',
+        avoid: 'Fingir que não viu',
+        target: 4,
+        status: 'Alucinações',
+        success: 'O balanço para. Adeus, Sasha.',
+    },
+    'Passarela.': {
+        text: 'Doze metros de queda. Faltam tábuas.',
+        action: 'Saltar',
+        avoid: 'Dar a volta',
+        target: 4,
+        status: 'Ansiedade',
+        success: 'Madeira firme sob os pés.',
+    },
+    'Sombras.': {
+        text: 'Vultos no fim da rua. Cada vez mais perto.',
+        action: 'Aproximar',
+        avoid: 'Desviar',
+        target: 4,
+        status: 'Medo',
+        success: 'Casacos num varal. Você ri.',
+    },
+    'Roda.': {
+        text: 'A roda nunca girou. O ingresso ainda no bolso.',
+        action: 'Subir',
+        avoid: 'Soltar o ingresso',
+        target: 4,
+        status: 'Desespero',
+        success: 'Do alto você avista o rio.',
+    },
+    'Mural.': {
+        text: 'Rostos conhecidos. Os nomes estão fugindo.',
+        action: 'Recitar os nomes',
+        avoid: 'Passar',
+        target: 3,
+        status: 'Isolamento',
+        success: 'Você lembra até o último.',
+    },
+    'Casa.': { text: 'Botas pequenas na soleira. A porta cede.', loot: true },
+    'Farmácia.': { text: 'Saquearam as prateleiras. O fundo, não.', loot: true },
+    'Mochila.': { text: 'Uma mochila militar na lama. Meio aberta.', loot: true },
+    'Carro.': { text: 'Quatro portas abertas. A chave no contato.', loot: true },
+    'Palácio.': { text: 'Paredes grossas. Um piano ainda afinado.', refuge: true },
+    'Fronteira.': { text: 'O rio congelou. Na ponte, um guarda vigia.', border: true },
+};

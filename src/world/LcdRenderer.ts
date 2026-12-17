@@ -1,534 +1,326 @@
-import { STAGE_COLS, STAGE_ROWS, WorldObject, WorldObjectKind, WorldSector } from './WorldMap';
-import { Character } from '../entities/Character';
+import { Game, rollDuration } from '../Game';
+import { STAGE_COLS, STAGE_ROWS, WORLD_SECTORS, WORLD_COLS } from './WorldMap';
+import { print, repeat } from './Print';
+import { ink, digits, explorer, prop, bagIcon, die } from './Segments';
 
-export interface LcdRenderState {
-    sector: WorldSector;
-    playerCol: number;
-    playerRow: number;
-    prevCol: number;
-    prevRow: number;
-    playerFacing: 'left' | 'right';
-    characters: Character[];
-    hasItems: boolean;
-    day: number;
-    timeLabel: string;
-    tick: number;
-    activeObjects: WorldObject[];
-    eventResolved: boolean;
-    canInteract: boolean;
-}
-
-const COL_X = [52, 106, 160, 214, 268];
-const ROW_Y = [114, 150, 186];
-const ROW_SCALE = [0.84, 0.94, 1.04];
+const glass = '#c8ceaa';
+const text = (x: number, y: number, s: string, size = 30, anchor = 'middle', fill = ink, max = 760) => {
+    const label = s.toUpperCase();
+    const width = label.length * size * 0.62;
+    return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}" ${width > max ? 'textLength="' + max + '" lengthAdjust="spacingAndGlyphs"' : ''}>${label}</text>`;
+};
+const line = (y: number) => `<path d="M21 ${y}H779" stroke="${ink}" stroke-width="3"/>`;
+const xAt = (c: number) => 112 + c * 144;
+const yAt = (r: number) => 324 + r * 81;
+const marker = (x: number, y: number, rotation = 0) =>
+    `<path transform="translate(${x} ${y}) rotate(${rotation})" stroke="${glass}" stroke-width="3" stroke-linejoin="round" d="M0-14l18 22H-18z"/>`;
+const half = (s: string) => text(400, 556, s, 33);
+const hitBox = (key: string, x: number, y: number, w: number, h: number) =>
+    `<rect data-hit="${key}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`;
 
 export class LcdRenderer {
-    private _container: HTMLElement;
-    private _svg: SVGSVGElement | null = null;
-    private _onTileTap?: (col: number, row: number) => void;
-
-    constructor(container: HTMLElement, onTileTap?: (col: number, row: number) => void) {
-        this._container = container;
-        this._onTileTap = onTileTap;
-        this.mount();
+    private sectorId = '';
+    private panel: SVGGElement;
+    private backing: SVGGElement;
+    constructor(
+        private root: HTMLElement,
+        private game: Game,
+    ) {
+        root.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 584">
+        <defs><filter id="shade" x="-10%" y="-10%" width="120%" height="130%" color-interpolation-filters="sRGB">
+        <feDropShadow dx="1.7" dy="3" stdDeviation="1.35" flood-color="#2b3025" flood-opacity=".24" result="shadow"/><feComposite in="shadow" in2="SourceAlpha" operator="out"/></filter>
+        <filter id="outline" x="-15%" y="-15%" width="130%" height="130%">
+         <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="edge"/>
+         <feFlood flood-color="${glass}" flood-opacity=".94"/>
+         <feComposite in2="edge" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter></defs>
+        <g id="print"></g><g id="electrodes" fill="${ink}"></g></svg>`;
+        this.backing = root.querySelector('#print')!;
+        this.panel = root.querySelector('#electrodes')!;
     }
-
-    private mount(): void {
-        this._container.innerHTML = this.buildStaticLcdSvg();
-        this._svg = this._container.querySelector('svg');
-
-        if (this._svg && this._onTileTap) {
-            this._svg.querySelectorAll<SVGGElement>('[data-tap-tile]').forEach((el) => {
-                el.addEventListener('click', () => {
-                    const col = Number(el.dataset.col);
-                    const row = Number(el.dataset.row);
-                    this._onTileTap?.(col, row);
-                });
-            });
-        }
+    private hud() {
+        const g = this.game;
+        const count = g.bag.reduce((n, item) => n + item.amount, 0);
+        return `<g>
+        ${digits(g.time, 34, 18, 0.87)}
+        <path d="M206 54L187 35Q179 16 198 20L206 26Q225 9 229 30Q229 36 206 54"/>
+        ${repeat(10, (i) => `<path opacity="${g.sanity > i * 10 ? 1 : 0.1}" d="M${241 + i * 17} 52l4-28h13l-4 28z"/>`)}
+        ${digits(String(g.sanity).padStart(3, ' '), 429, 22, 0.68)}
+        ${text(548, 48, 'DIA', 24)}${digits('0' + g.day, 579, 22, 0.68)}
+        <g transform="translate(682 54)">${bagIcon}</g>${digits(String(count).padStart(2, '0'), 719, 22, 0.68)}
+        ${line(75)}${hitBox('bag', 642, 0, 158, 74)}
+        </g>`;
     }
-
-    public render(state: LcdRenderState): void {
-        if (!this._svg) return;
-
-        // 1. Reset all dynamic segments to ghost (off)
-        this._svg.querySelectorAll('.seg').forEach((el) => el.classList.remove('on'));
-
-        // 2. Top LCD HUD segments
-        this.setText('lcd-clock-text', `D${state.day} ${state.timeLabel}`);
-        this.setText('lcd-sector-text', state.sector.shortName);
-
-        const aliveCount = state.characters.filter((c) => !c.isDead).length;
-        const anyCritical = state.characters.some((c) => !c.isDead && (c.sanity <= 30 || c.hasAffliction()));
-
-        state.characters.forEach((char, idx) => {
-            const on = !char.isDead && (!(char.sanity <= 25 || char.hasAffliction()) || state.tick % 2 === 0);
-            this.setSeg(`hud-fam-${idx}`, on);
-        });
-
-        this.setSeg('hud-bag', state.hasItems);
-        this.setSeg('hud-warn', anyCritical && state.tick % 2 === 0);
-        this.setSeg('hud-action', state.canInteract && state.tick % 2 === 0);
-
-        // 3. Skyline landmark segment
-        this.setSeg(`lm-${state.sector.landmark}`, true);
-
-        // 4. Ambient sky/weather segments (Game & Watch rhythmic tick)
-        const snowFrame = state.tick % 3;
-        this.setSeg(`amb-snow-${snowFrame}`, true);
-
-        if (state.sector.danger >= 1) {
-            this.setSeg(`amb-crow-${state.tick % 2}`, true);
-        }
-        if (state.sector.danger >= 2) {
-            this.setSeg(`amb-threat-${state.tick % 2}`, true);
-        }
-
-        // 5. Directional exit arrows
-        this.setSeg('exit-n', state.sector.exits.n);
-        this.setSeg('exit-s', state.sector.exits.s);
-        this.setSeg('exit-w', state.sector.exits.w);
-        this.setSeg('exit-e', state.sector.exits.e);
-
-        // 6. Player & family follower segments
-        const pId = `player-${state.playerCol}-${state.playerRow}`;
-        this.setSeg(pId, true);
-
-        if (aliveCount > 1 && (state.prevCol !== state.playerCol || state.prevRow !== state.playerRow)) {
-            this.setSeg(`family-${state.prevCol}-${state.prevRow}`, true);
-        }
-
-        // 7. World objects (props, event anomalies, supply caches)
-        for (const obj of state.activeObjects) {
-            const segId = `prop-${obj.kind}-${obj.col}-${obj.row}`;
-            const isEventPulse = (obj.kind === 'event' || obj.kind === 'piano' || obj.kind === 'gate') && !state.eventResolved;
-            const isCachePulse = obj.kind === 'cache';
-
-            if (isEventPulse) {
-                this.setSeg(segId, true);
-                this.setSeg(`alert-${obj.col}-${obj.row}`, state.tick % 2 === 0);
-            } else if (isCachePulse) {
-                this.setSeg(segId, true);
-                this.setSeg(`alert-${obj.col}-${obj.row}`, state.tick % 2 === 0);
+    private stage(tick: number) {
+        const g = this.game;
+        const { exits } = g.sector;
+        const objects = g.objects;
+        const target = g.target;
+        const facing = g.facing;
+        const cells = repeat(STAGE_ROWS * STAGE_COLS, (i) => {
+            const c = i % STAGE_COLS,
+                r = Math.floor(i / STAGE_COLS);
+            const x = xAt(c),
+                y = yAt(r);
+            const stacked = c === g.col && g.row === r && objects.some((o) => o.col === c && o.row === r - 1);
+            const k = stacked ? 0.66 : 0.75 + r * 0.12;
+            const o = objects.find((obj) => obj.col === c && obj.row === r);
+            const player = g.col === c && g.row === r;
+            const above = g.col === c && g.row < r;
+            const indicator = above ? marker(78, -51, -90) : marker(0, -111 - (tick % 2) * 6, 180);
+            let shape = '';
+            if (player) {
+                shape = `<g transform="scale(${facing} 1)"><use href="#survivor" filter="url(#outline)"/><g id="survivor">${explorer(g.steps % 2)}</g></g>`;
+            } else if (o) {
+                const flag = g.isEvent(o) && o.kind !== 'event';
+                const symbol = prop(o.kind, o.id === 'outpost-sign');
+                shape = `${symbol}${flag ? text(0, -80, '!', 33) : ''}`;
             } else {
-                this.setSeg(segId, true);
+                shape = `<g opacity=".025" transform="scale(${c < 2 ? 1 : -1} 1)">${explorer((c + r) % 2)}</g>`;
             }
-        }
+            return `<g transform="translate(${x} ${y}) scale(${k})">
+            ${o || player ? '<ellipse rx="43" ry="4" cy="3" opacity=".24"/>' : ''}
+            ${shape}${o && target === o ? indicator : ''}</g>`;
+        });
+        const arrows =
+            (exits.n ? marker(400, 94) : '') +
+            (exits.e ? marker(771, 370, 90) : '') +
+            (exits.w ? marker(29, 370, -90) : '') +
+            (exits.s ? marker(473, 486, 180) : '');
+        const birds = repeat(
+            3,
+            (i) =>
+                `<path transform="translate(${(g.sector.landmark === 'ferris' ? 222 : 513) + i * 27} ${107 - (i % 2) * 12})" fill="none" stroke="${ink}" stroke-width="3" d="${(tick + i) % 2 ? 'M-12-5Q-4-5 0 2Q5-6 12-6' : 'M-12 0Q-4-4 0 0Q6-4 12 0'}"/>`,
+        );
+        const direction = g.sector.y ? '↑' : g.sector.x < 2 ? '→' : '←';
+        const hint =
+            g.message ||
+            (target
+                ? 'A  ' + target.label
+                : g.status
+                  ? g.status.name + '  /  Bolsa'
+                  : g.sector.kind === 'border'
+                    ? 'Vá até a cancela'
+                    : 'Fronteira / C1 ' + direction);
+        return `<use href="#active" filter="url(#shade)"/><g id="active">${birds}${cells}${arrows}</g>
+        ${repeat(15, (i) => hitBox('cell' + i, xAt(i % 5) - 72, yAt(Math.floor(i / 5)) - 75, 144, 81))}
+        ${hitBox('n', 346, 77, 110, 120)}${hitBox('e', 760, 311, 40, 126)}${hitBox('w', 0, 311, 40, 126)}${hitBox('s', 442, 465, 62, 40)}
+        ${line(505)}
+        <path d="M24 520h74v46H24z"/>${text(61, 555, g.location, 34, 'middle', glass)}
+        ${text(114, 555, g.sector.shortName, 35, 'start', ink, 217)}
+        <path d="M350 522v41" stroke="${ink}" stroke-width="3"/>
+        ${text(565, 555, hint, 33, 'middle', ink, 406)}
+        ${hitBox('map', 0, 507, 350, 77)}${hitBox(target ? 'a' : 'b', 351, 507, 449, 77)}`;
     }
-
-    private setSeg(id: string, on: boolean): void {
-        const el = this._svg?.querySelector(`[data-seg="${id}"]`);
-        if (el) {
-            el.classList.toggle('on', on);
-        }
+    private title(name: string, sub = '') {
+        return text(400, 140, name, 46) + (sub ? text(400, 192, sub, 32, 'middle', ink, 714) : '');
     }
-
-    private setText(id: string, text: string): void {
-        const el = this._svg?.querySelector(`[data-lcd-text="${id}"]`);
-        if (el) {
-            el.textContent = text;
-        }
+    private rows(y: number, height: number, start = 0, limit = 5) {
+        const g = this.game;
+        return g.actions
+            .slice(start, start + limit)
+            .map((label, i) => {
+                const index = i + start;
+                const focus = index === g.cursor;
+                const color = focus ? glass : ink;
+                const pickup = g.page === 'itemPicker';
+                const checked = pickup && g.picked.has(index);
+                const detail = pickup
+                    ? g.found[index].status.name
+                    : g.page === 'bag'
+                      ? g.bag[index].status.name
+                      : '';
+                return `<g transform="translate(0 ${y + i * height})">
+            <path d="M42 1h716v${height - 5}H42z" fill="${ink}" opacity="${focus ? 1 : 0.052}"/>
+            ${focus ? `<path d="M61 ${height / 2 - 14}l17 12-17 12z" fill="${glass}"/>` : ''}
+            ${text(98, height / 2 + 8, (pickup ? (checked ? '[+] ' : '[  ] ') : '') + label, 32, 'start', color, detail ? 380 : 632)}
+            ${detail ? text(730, height / 2 + 8, detail, 26, 'end', color, 246) : ''}
+            ${hitBox('row' + index, 40, 0, 720, height)}
+            </g>`;
+            })
+            .join('');
     }
-
-    private buildStaticLcdSvg(): string {
-        return `
-        <svg class="lcd-svg" viewBox="0 0 320 216" role="img" aria-label="Tela LCD segmentada de Get Out">
-            <!-- Glass subtle horizon & lane dividers -->
-            <line x1="8" y1="24" x2="312" y2="24" class="lcd-rule" />
-            <line x1="8" y1="84" x2="312" y2="84" class="lcd-rule" />
-            <line x1="22" y1="132" x2="298" y2="132" class="lcd-lane-rule" />
-            <line x1="22" y1="168" x2="298" y2="168" class="lcd-lane-rule" />
-
-            <!-- TOP LCD STATUS BAR -->
-            <g class="lcd-hud">
-                <text x="10" y="16" class="lcd-readout" data-lcd-text="lcd-clock-text">D1 08:00</text>
-                <text x="152" y="16" text-anchor="middle" class="lcd-readout lcd-readout--sector" data-lcd-text="lcd-sector-text">ESTAÇÃO</text>
-
-                <!-- 4 Family life segments (always ghosted when off) -->
-                <g transform="translate(226, 6)">
-                    ${[0, 1, 2, 3].map((i) => `
-                        <g class="seg" data-seg="hud-fam-${i}" transform="translate(${i * 12}, 0)">
-                            <circle cx="4" cy="3.5" r="2.5" />
-                            <path d="M1 12 C1 8 7 8 7 12 Z" />
-                        </g>
-                    `).join('')}
-                </g>
-
-                <!-- Bag icon segment -->
-                <g class="seg" data-seg="hud-bag" transform="translate(280, 6)">
-                    <rect x="1" y="4" width="9" height="8" rx="1" />
-                    <path d="M3.5 4 V2.2 C3.5 1.5 7.5 1.5 7.5 2.2 V4" fill="none" stroke="currentColor" stroke-width="1.4" />
-                </g>
-
-                <!-- Warning triangle segment -->
-                <g class="seg" data-seg="hud-warn" transform="translate(296, 6)">
-                    <path d="M6 1 L11.5 11.5 L0.5 11.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    <rect x="5.3" y="4.5" width="1.4" height="3.6" />
-                    <rect x="5.3" y="9" width="1.4" height="1.4" />
-                </g>
-            </g>
-
-            <!-- SKYLINE LANDMARK SEGMENTS (all pre-etched in glass) -->
-            <g class="lcd-skyline">
-                ${this.buildLandmarkSegments()}
-            </g>
-
-            <!-- AMBIENT SKY / WEATHER SEGMENTS -->
-            <g class="lcd-ambient">
-                ${this.buildAmbientSegments()}
-            </g>
-
-            <!-- INTERACT PROMPT SEGMENT -->
-            <g class="seg" data-seg="hud-action" transform="translate(256, 28)">
-                <rect x="0" y="0" width="54" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <text x="27" y="11" text-anchor="middle" class="lcd-badge-text">[A] VER</text>
-            </g>
-
-            <!-- DIRECTIONAL EXIT ARROWS -->
-            <g class="lcd-exits">
-                <g class="seg" data-seg="exit-n" transform="translate(160, 91)">
-                    <polygon points="0,-5 6,3 -6,3" />
-                </g>
-                <g class="seg" data-seg="exit-s" transform="translate(160, 207)">
-                    <polygon points="0,5 6,-3 -6,-3" />
-                </g>
-                <g class="seg" data-seg="exit-w" transform="translate(13, 150)">
-                    <polygon points="-5,0 3,-6 3,6" />
-                </g>
-                <g class="seg" data-seg="exit-e" transform="translate(307, 150)">
-                    <polygon points="5,0 -3,-6 -3,6" />
-                </g>
-            </g>
-
-            <!-- 5x3 WALKABLE STAGE SEGMENTS (all positions pre-etched) -->
-            <g class="lcd-stage">
-                ${this.buildStageSegments()}
-            </g>
-        </svg>`;
+    private map() {
+        const g = this.game;
+        const focus = WORLD_SECTORS[g.cursor];
+        return `${this.title('Mapa  /  norte ↑')}
+        ${WORLD_SECTORS.map((s, i) => {
+            const here = s === g.sector,
+                active = i === g.cursor;
+            const color = here ? glass : ink;
+            return `<g transform="translate(${63 + (i % WORLD_COLS) * 136} ${167 + Math.floor(i / WORLD_COLS) * 68})">
+            <path d="M0 0h126v58H0z" fill="${ink}" opacity="${here ? 1 : g.visited.has(s.id) ? 0.27 : 0.07}"/>
+            ${active ? `<rect x="1" y="1" width="124" height="56" stroke="${ink}" stroke-width="5" fill="none"/>` : ''}
+            ${text(43, 41, 'ABCDE'[s.x] + (s.y + 1), 32, 'middle', color)}
+            <g transform="translate(92 42)" fill="${color}">${
+                here
+                    ? '<circle cy="-13" r="11"/>'
+                    : s.kind === 'border'
+                      ? '<path d="M-12 4v-38l27 10-22 8V4z"/>'
+                      : g.explored.has(s.id)
+                        ? '<path d="M-15-15l9 8 20-20 4 4-24 25-14-14z"/>'
+                        : repeat(
+                              2,
+                              (j) =>
+                                  `<rect x="${j * 13 - 12}" y="-22" width="10" height="20" opacity="${j < s.danger ? 1 : 0.13}"/>`,
+                          )
+            }</g>
+            ${hitBox('pin' + i, 0, 0, 126, 58)}</g>`;
+        }).join('')}
+        ${text(400, 482, focus.name + '  /  ' + (focus === g.sector ? 'Você' : g.explored.has(focus.id) ? 'Explorado' : focus.kind === 'border' ? 'Destino' : ['Seguro', 'Risco baixo', 'Risco alto'][focus.danger]), 30)}`;
     }
-
-    private buildLandmarkSegments(): string {
-        return `
-            <!-- Station: canopy + clock + tracks -->
-            <g class="seg" data-seg="lm-station">
-                <path d="M24 82 V58 L56 48 L120 48 L120 82 H112 V56 H32 V82 Z" />
-                <rect x="64" y="34" width="16" height="14" />
-                <circle cx="72" cy="41" r="4" class="lcd-cutout" />
-                <line x1="126" y1="78" x2="292" y2="78" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" />
-                <rect x="148" y="64" width="46" height="14" rx="2" />
-                <rect x="154" y="68" width="8" height="5" class="lcd-cutout" />
-                <rect x="167" y="68" width="8" height="5" class="lcd-cutout" />
-                <rect x="180" y="68" width="8" height="5" class="lcd-cutout" />
-            </g>
-
-            <!-- Hospital / Maternity: building + medical cross -->
-            <g class="seg" data-seg="lm-hospital">
-                <rect x="28" y="36" width="92" height="46" />
-                <rect x="68" y="42" width="12" height="4" class="lcd-cutout" />
-                <rect x="72" y="38" width="4" height="12" class="lcd-cutout" />
-                <rect x="36" y="54" width="10" height="8" class="lcd-cutout" />
-                <rect x="52" y="54" width="10" height="8" class="lcd-cutout" />
-                <rect x="86" y="54" width="10" height="8" class="lcd-cutout" />
-                <rect x="102" y="54" width="10" height="8" class="lcd-cutout" />
-                <rect x="68" y="66" width="12" height="16" class="lcd-cutout" />
-            </g>
-
-            <!-- Soviet Apartment Blocks / Post Office / Casa 17 -->
-            <g class="seg" data-seg="lm-blocks">
-                <rect x="18" y="34" width="44" height="48" />
-                <rect x="68" y="42" width="52" height="40" />
-                <rect x="128" y="30" width="38" height="52" />
-                ${[24, 36, 48].map((x) => [40, 52, 64].map((y) => `<rect x="${x}" y="${y}" width="6" height="6" class="lcd-cutout" />`).join('')).join('')}
-                ${[76, 90, 104].map((x) => [48, 60].map((y) => `<rect x="${x}" y="${y}" width="8" height="6" class="lcd-cutout" />`).join('')).join('')}
-                ${[134, 148].map((x) => [36, 48, 60].map((y) => `<rect x="${x}" y="${y}" width="8" height="6" class="lcd-cutout" />`).join('')).join('')}
-            </g>
-
-            <!-- School / Creche / Jardim -->
-            <g class="seg" data-seg="lm-school">
-                <polygon points="32,52 76,34 120,52" />
-                <rect x="38" y="52" width="76" height="30" />
-                <rect x="48" y="58" width="12" height="10" class="lcd-cutout" />
-                <rect x="92" y="58" width="12" height="10" class="lcd-cutout" />
-                <rect x="70" y="62" width="12" height="20" class="lcd-cutout" />
-                <!-- Abandoned swing frame -->
-                <path d="M138 82 L148 56 L158 82 M148 56 H178 L188 82 M178 56 L168 82" fill="none" stroke="currentColor" stroke-width="2" />
-                <line x1="160" y1="56" x2="160" y2="74" stroke="currentColor" stroke-width="1.5" />
-                <line x1="166" y1="56" x2="166" y2="74" stroke="currentColor" stroke-width="1.5" />
-            </g>
-
-            <!-- Pool Lazurna -->
-            <g class="seg" data-seg="lm-pool">
-                <rect x="26" y="42" width="108" height="40" />
-                <rect x="34" y="48" width="22" height="18" class="lcd-cutout" />
-                <rect x="64" y="48" width="22" height="18" class="lcd-cutout" />
-                <rect x="94" y="48" width="22" height="18" class="lcd-cutout" />
-                <!-- Diving platform -->
-                <path d="M150 82 V46 H174 M150 60 H168" fill="none" stroke="currentColor" stroke-width="2.5" />
-            </g>
-
-            <!-- Pharmacy -->
-            <g class="seg" data-seg="lm-pharmacy">
-                <rect x="34" y="44" width="84" height="38" />
-                <rect x="42" y="54" width="28" height="16" class="lcd-cutout" />
-                <rect x="86" y="56" width="18" height="26" class="lcd-cutout" />
-                <rect x="64" y="30" width="24" height="14" rx="1" />
-                <rect x="71" y="35" width="10" height="4" class="lcd-cutout" />
-                <rect x="74" y="32" width="4" height="10" class="lcd-cutout" />
-            </g>
-
-            <!-- Park / Dead Forest -->
-            <g class="seg" data-seg="lm-park">
-                <path d="M36 82 V50 M36 62 L24 52 M36 58 L48 48 M36 68 L48 62" fill="none" stroke="currentColor" stroke-width="2.5" />
-                <path d="M92 82 V42 M92 56 L78 44 M92 52 L106 42 M92 66 L78 58" fill="none" stroke="currentColor" stroke-width="2.5" />
-                <path d="M152 82 V54 M152 64 L142 54 M152 60 L164 52" fill="none" stroke="currentColor" stroke-width="2.2" />
-                <path d="M196 82 V48 H206 M206 48 V53" fill="none" stroke="currentColor" stroke-width="2" />
-            </g>
-
-            <!-- Pripyat Ferris Wheel -->
-            <g class="seg" data-seg="lm-ferris">
-                <circle cx="196" cy="54" r="22" fill="none" stroke="currentColor" stroke-width="2.2" />
-                <circle cx="196" cy="54" r="14" fill="none" stroke="currentColor" stroke-width="1.2" />
-                <line x1="196" y1="32" x2="196" y2="76" stroke="currentColor" stroke-width="1.3" />
-                <line x1="174" y1="54" x2="218" y2="54" stroke="currentColor" stroke-width="1.3" />
-                <line x1="180" y1="38" x2="212" y2="70" stroke="currentColor" stroke-width="1.3" />
-                <line x1="212" y1="38" x2="180" y2="70" stroke="currentColor" stroke-width="1.3" />
-                <path d="M196 54 L182 82 M196 54 L210 82" fill="none" stroke="currentColor" stroke-width="2.4" />
-                <rect x="193" y="29" width="6" height="4" />
-                <rect x="216" y="52" width="5" height="5" />
-                <rect x="171" y="52" width="5" height="5" />
-            </g>
-
-            <!-- Railway Bridge / Viaduct -->
-            <g class="seg" data-seg="lm-bridge">
-                <path d="M16 68 H248 M28 68 L44 50 L60 68 L76 50 L92 68 L108 50 L124 68 L140 50 L156 68 L172 50 L188 68" fill="none" stroke="currentColor" stroke-width="2" />
-                <line x1="44" y1="50" x2="172" y2="50" stroke="currentColor" stroke-width="2" />
-                <rect x="34" y="68" width="8" height="14" />
-                <rect x="112" y="68" width="8" height="14" />
-                <rect x="184" y="68" width="8" height="14" />
-            </g>
-
-            <!-- Palace of Culture Energetik -->
-            <g class="seg" data-seg="lm-palace">
-                <polygon points="36,46 106,32 176,46" />
-                <rect x="42" y="46" width="128" height="6" />
-                <rect x="48" y="52" width="8" height="30" />
-                <rect x="70" y="52" width="8" height="30" />
-                <rect x="92" y="52" width="8" height="30" />
-                <rect x="114" y="52" width="8" height="30" />
-                <rect x="136" y="52" width="8" height="30" />
-                <rect x="158" y="52" width="8" height="30" />
-                <rect x="38" y="78" width="136" height="4" />
-            </g>
-
-            <!-- Northern Border: Watchtower, Fence, Frozen River -->
-            <g class="seg" data-seg="lm-border">
-                <!-- Watchtower -->
-                <rect x="218" y="34" width="22" height="12" />
-                <rect x="222" y="37" width="14" height="5" class="lcd-cutout" />
-                <path d="M222 46 L216 82 M236 46 L242 82 M219 62 H239 M217 72 H241" fill="none" stroke="currentColor" stroke-width="2" />
-                <!-- Barbed wire fence -->
-                <path d="M16 74 H212 M24 82 V60 M56 82 V60 M88 82 V60 M120 82 V60 M152 82 V60 M184 82 V60" fill="none" stroke="currentColor" stroke-width="1.8" />
-                <path d="M16 62 L212 62" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 4" />
-                <!-- Frozen river horizon lines -->
-                <path d="M250 76 Q266 72 282 76 T310 76" fill="none" stroke="currentColor" stroke-width="1.8" />
-            </g>
-        `;
+    private dice() {
+        const g = this.game;
+        const value = g.roll;
+        const won = value >= g.threshold;
+        const result = !value
+            ? 'Rolando...'
+            : (won ? 'Sucesso' : 'Falha') + ([1, 6].includes(value) ? (won ? ' crítico' : ' crítica') : '');
+        const { text: description, delta } = g.rollEffect;
+        const diff = Math.min(100 - g.sanity, Math.max(-g.sanity, delta));
+        const effect = description + (diff ? (diff > 0 ? ' +' : ' ') + diff : '');
+        return `${text(400, 130, g.sector.name, 36)}
+        ${text(213, 186, 'Mínimo', 28)}${text(566, 186, 'Seu dado', 28)}
+        <use href="#dice" filter="url(#shade)"/><g id="dice">
+        ${die(g.threshold, 205, 289, 0.79)}
+        ${marker(389, 288, 90)}
+        ${die(g.dieFace, 560, 289, 0.94)}</g>
+        ${repeat(12, (i) => `<path opacity="${i < (1 - g.remaining / rollDuration) * 12 ? 1 : 0.1}" d="M${90 + i * 52} 389h45v8H${90 + i * 52}z"/>`)}
+        ${text(400, 445, result, 42)}
+        ${text(400, 485, effect || 'Iguale ou supere o mínimo', 29)}`;
     }
-
-    private buildAmbientSegments(): string {
-        return `
-            <!-- 3 alternating LCD snow frames -->
-            <g class="seg" data-seg="amb-snow-0">
-                <rect x="28" y="32" width="3" height="3" />
-                <rect x="112" y="40" width="3" height="3" />
-                <rect x="204" y="34" width="3" height="3" />
-                <rect x="276" y="56" width="3" height="3" />
-                <rect x="78" y="72" width="3" height="3" />
-            </g>
-            <g class="seg" data-seg="amb-snow-1">
-                <rect x="24" y="46" width="3" height="3" />
-                <rect x="108" y="54" width="3" height="3" />
-                <rect x="200" y="48" width="3" height="3" />
-                <rect x="272" y="68" width="3" height="3" />
-                <rect x="148" y="38" width="3" height="3" />
-            </g>
-            <g class="seg" data-seg="amb-snow-2">
-                <rect x="20" y="60" width="3" height="3" />
-                <rect x="104" y="68" width="3" height="3" />
-                <rect x="196" y="62" width="3" height="3" />
-                <rect x="268" y="78" width="3" height="3" />
-                <rect x="144" y="52" width="3" height="3" />
-            </g>
-
-            <!-- Circling crow (2-frame LCD flap) -->
-            <g class="seg" data-seg="amb-crow-0" transform="translate(232, 34)">
-                <path d="M0 6 Q5 0 10 5 Q15 0 20 6" fill="none" stroke="currentColor" stroke-width="2" />
-            </g>
-            <g class="seg" data-seg="amb-crow-1" transform="translate(242, 42)">
-                <path d="M0 2 Q5 7 10 4 Q15 7 20 2" fill="none" stroke="currentColor" stroke-width="2" />
-            </g>
-
-            <!-- Danger searchlight / watching eyes -->
-            <g class="seg" data-seg="amb-threat-0" transform="translate(264, 52)">
-                <ellipse cx="6" cy="5" rx="4" ry="2.2" />
-                <ellipse cx="18" cy="5" rx="4" ry="2.2" />
-            </g>
-            <g class="seg" data-seg="amb-threat-1" transform="translate(256, 64)">
-                <polygon points="0,16 24,0 38,16" opacity="0.55" />
-            </g>
-        `;
-    }
-
-    private buildStageSegments(): string {
-        const parts: string[] = [];
-
-        for (let row = 0; row < STAGE_ROWS; row++) {
-            for (let col = 0; col < STAGE_COLS; col++) {
-                const cx = COL_X[col];
-                const cy = ROW_Y[row];
-                const sc = ROW_SCALE[row];
-                const stride = (col + row) % 2 === 0;
-
-                parts.push(`
-                    <g transform="translate(${cx}, ${cy}) scale(${sc})">
-                        <!-- Tap target for mobile touch walking -->
-                        <rect x="-24" y="-17" width="48" height="34" fill="transparent"
-                              class="lcd-tap-zone" data-tap-tile="1" data-col="${col}" data-row="${row}" />
-
-                        <!-- Subtle footpad marker -->
-                        <ellipse cx="0" cy="13" rx="11" ry="2.5" class="lcd-pad" />
-
-                        <!-- Pre-etched Player Silhouette (Dmytro) -->
-                        <g class="seg" data-seg="player-${col}-${row}">
-                            <!-- Head & winter hood -->
-                            <circle cx="0" cy="-12" r="4.5" />
-                            <!-- Backpack -->
-                            <rect x="-8" y="-7" width="4.5" height="10" rx="1" />
-                            <!-- Winter coat torso -->
-                            <path d="M-4.5 -7 H4.5 L6 5 H-5 Z" />
-                            <!-- Legs (alternating stride per slot) -->
-                            ${stride
-                                ? `<path d="M-3 5 L-6 13 M3 5 L5 13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />`
-                                : `<path d="M-2 5 L-2 13 M2 5 L6 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />`
-                            }
-                            <!-- Arm holding flashlight/lantern -->
-                            <path d="M4 -5 L9 -2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                        </g>
-
-                        <!-- Pre-etched Family Follower Silhouette (trailing in previous slot) -->
-                        <g class="seg" data-seg="family-${col}-${row}">
-                            <circle cx="-6" cy="-7" r="3" />
-                            <path d="M-9 -3 H-3 L-2 7 H-10 Z" />
-                            <circle cx="4" cy="-3" r="2.4" />
-                            <path d="M1.5 0 H6.5 L7 8 H1 Z" />
-                            <circle cx="11" cy="-2" r="2" />
-                            <path d="M9 1 H13 L13.5 8 H8.5 Z" />
-                        </g>
-
-                        <!-- Pre-etched Interactive / Scenery Prop Segments -->
-                        ${this.buildSlotProps(col, row)}
-                    </g>
-                `);
-            }
-        }
-
-        return parts.join('');
-    }
-
-    private buildSlotProps(col: number, row: number): string {
-        // Keep the glass authentically populated without overcrowding every tile:
-        // Event anomaly & cache & rubble/car/tree/sign/piano/gate only etched where used or as classic slots
-        const kinds: WorldObjectKind[] = ['event', 'cache', 'rubble', 'car', 'tree', 'sign', 'piano', 'gate'];
-        const rendered: string[] = [];
-
-        // Always etch the pulsing '!' alert marker above event/cache slots
-        rendered.push(`
-            <g class="seg" data-seg="alert-${col}-${row}" transform="translate(0, -20)">
-                <rect x="-1.5" y="-5" width="3" height="6" />
-                <rect x="-1.5" y="2.5" width="3" height="2.5" />
-            </g>
-        `);
-
-        for (const kind of kinds) {
-            // Only etch heavy props where they can exist in the world, keeping ghost clutter balanced & crisp
-            if (!this.shouldEtchProp(kind, col, row)) continue;
-
-            rendered.push(`
-                <g class="seg" data-seg="prop-${kind}-${col}-${row}">
-                    ${this.getPropSvg(kind)}
-                </g>
-            `);
-        }
-
-        return rendered.join('');
-    }
-
-    private shouldEtchProp(kind: WorldObjectKind, col: number, row: number): boolean {
-        if (kind === 'event') return row === 1 && (col === 1 || col === 2 || col === 3);
-        if (kind === 'cache') return (col === 0 && row === 0) || (col === 1 && row === 0) || (col === 3 && row === 0) || (col === 3 && row === 1);
-        if (kind === 'rubble') return (col === 0 && row === 0) || (col === 4 && row === 0) || (col === 1 && row === 0) || (col === 0 && row === 2) || (col === 1 && row === 2) || (col === 3 && row === 2) || (col === 4 && row === 2);
-        if (kind === 'car') return (col === 2 && row === 1) || (col === 0 && row === 2) || (col === 4 && row === 2);
-        if (kind === 'tree') return (col === 0 && row === 0) || (col === 3 && row === 0) || (col === 0 && row === 2) || (col === 1 && row === 2) || (col === 4 && row === 2);
-        if (kind === 'sign') return (col === 1 && row === 0) || (col === 3 && row === 0);
-        if (kind === 'piano') return col === 2 && row === 0;
-        if (kind === 'gate') return col === 2 && row === 0;
-        return false;
-    }
-
-    private getPropSvg(kind: WorldObjectKind): string {
-        switch (kind) {
+    private overlay() {
+        const g = this.game;
+        let content = '',
+            primary = 'Confirmar',
+            secondary = 'Voltar';
+        switch (g.page) {
             case 'event':
-                return `
-                    <path d="M-9 10 L-7 -6 L0 -12 L7 -6 L9 10 Z" fill="none" stroke="currentColor" stroke-width="2" />
-                    <circle cx="-3" cy="-2" r="1.6" />
-                    <circle cx="3" cy="-2" r="1.6" />
-                    <path d="M-4 5 H4" stroke="currentColor" stroke-width="1.8" />
-                `;
-            case 'cache':
-                return `
-                    <rect x="-10" y="-4" width="20" height="14" rx="1.5" />
-                    <path d="M-4 -4 V-7 H4 V-4" fill="none" stroke="currentColor" stroke-width="1.8" />
-                    <rect x="-4" y="1.5" width="8" height="2.4" class="lcd-cutout" />
-                    <rect x="-1.2" y="-1.3" width="2.4" height="8" class="lcd-cutout" />
-                `;
-            case 'rubble':
-                return `
-                    <polygon points="-13,11 -8,-2 -1,3 4,-5 13,11" />
-                    <rect x="-6" y="4" width="4" height="3" class="lcd-cutout" />
-                `;
-            case 'car':
-                return `
-                    <path d="M-15 6 L-13 0 L-7 -6 H6 L11 0 L15 2 V8 H-15 Z" />
-                    <rect x="-6" y="-4" width="5" height="4" class="lcd-cutout" />
-                    <rect x="1" y="-4" width="5" height="4" class="lcd-cutout" />
-                    <circle cx="-9" cy="9" r="3.5" />
-                    <circle cx="9" cy="9" r="3.5" />
-                `;
-            case 'tree':
-                return `
-                    <path d="M0 11 V-12 M0 -4 L-9 -10 M0 -7 L8 -12 M0 2 L-8 -2 M0 1 L9 -3"
-                          fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-                `;
-            case 'sign':
-                return `
-                    <line x1="0" y1="11" x2="0" y2="-11" stroke="currentColor" stroke-width="2.4" />
-                    <polygon points="-10,-9 8,-9 12,-5 8,-1 -10,-1" />
-                `;
-            case 'piano':
-                return `
-                    <rect x="-12" y="-9" width="24" height="19" rx="1" />
-                    <rect x="-9" y="1" width="18" height="4" class="lcd-cutout" />
-                    <line x1="-5" y1="1" x2="-5" y2="3.5" stroke="currentColor" stroke-width="1.4" />
-                    <line x1="0" y1="1" x2="0" y2="3.5" stroke="currentColor" stroke-width="1.4" />
-                    <line x1="5" y1="1" x2="5" y2="3.5" stroke="currentColor" stroke-width="1.4" />
-                `;
-            case 'gate':
-                return `
-                    <rect x="-15" y="-10" width="4" height="21" />
-                    <rect x="11" y="-10" width="4" height="21" />
-                    <line x1="-13" y1="-3" x2="13" y2="-8" stroke="currentColor" stroke-width="3" />
-                    <line x1="-13" y1="4" x2="13" y2="4" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
-                `;
+                content = this.title(g.sector.eventTitle!, g.event.text);
+                if ('target' in g.event || 'border' in g.event) {
+                    const target = 'target' in g.event ? g.event.target : g.cursor ? 3 : 4;
+                    content +=
+                        g.cursor === 1 && 'target' in g.event
+                            ? text(400, 274, 'Sem dado  /  −10 sanidade')
+                            : die(target, 227, 261, 0.45) + text(477, 274, 'Mínimo  ' + target + '  /  6', 33);
+                    if (g.cursor === 0 || 'border' in g.event) primary = 'Jogar dado';
+                } else {
+                    content += `<g transform="translate(400 298)">${prop('refuge' in g.event ? 'piano' : 'cache')}</g>`;
+                }
+                content += this.rows(326, 79);
+                break;
+            case 'skillCheck':
+                primary = g.roll ? 'Seguir' : '';
+                secondary = '';
+                content = this.dice();
+                break;
+            case 'menu':
+                content = this.title('Dmytro   /   Menu') + this.rows(161, 66);
+                break;
+            case 'map':
+                primary = 'Fechar';
+                secondary = '';
+                content = this.map();
+                break;
+            case 'log':
+                content = this.title('Diário  /  Dmytro', 'Registro ' + (g.cursor + 1) + ' de ' + g.log.length);
+                content += g.log
+                    .slice(g.cursor, g.cursor + 5)
+                    .map((s, i) => text(44, 250 + 54 * i, s, 26, 'start', ink, 710))
+                    .join('');
+                primary = 'Fechar';
+                secondary = '';
+                break;
+            case 'itemPicker':
+                content =
+                    this.title(
+                        'Achados  /  ' + g.picked.size + ' de 2',
+                        g.message || 'Escolha até dois itens para levar.',
+                    ) + this.rows(214, 70);
+                primary = 'Marcar';
+                secondary = g.picked.size ? 'Guardar' : 'Sair';
+                break;
+            case 'bag':
+                content = this.title(
+                    'Bolsa  /  Dmytro',
+                    g.message || (g.status ? 'Aflição  /  ' + g.status.name : 'Sem aflições'),
+                );
+                if (g.bag.length) {
+                    content += this.rows(
+                        206,
+                        58,
+                        Math.min(Math.max(0, g.cursor - 2), Math.max(0, g.bag.length - 5)),
+                    );
+                    if (g.bag.length > 5) content += text(698, 137, g.cursor + 1 + '/' + g.bag.length, 23);
+                } else {
+                    content +=
+                        `<g transform="translate(400 348) scale(3)">${bagIcon}</g>` +
+                        text(400, 425, 'Bolsa vazia');
+                    primary = 'Fechar';
+                    secondary = '';
+                }
+                break;
+            case 'item':
+                content =
+                    this.title(g.selectedItem.name, 'Alivia  /  ' + g.selectedItem.status.name) +
+                    text(400, 268, g.message || 'Estado  /  ' + (g.status?.name || 'Sem aflições')) +
+                    this.rows(332, 73);
+                break;
+            case 'help':
+                content =
+                    this.title('Como jogar') +
+                    [
+                        'Cruze a fronteira ao norte em C1.',
+                        'Direcional ou setas para andar.',
+                        'A ou Enter para agir. B para voltar.',
+                        'Cada área nova custa 4 de sanidade.',
+                        'Aflições agravam o custo. Use a bolsa.',
+                        'No dado, 6 é crítico. 1 é falha crítica.',
+                    ]
+                        .map((s, i) => text(400, 199 + 54 * i, s, 29))
+                        .join('');
+                primary = 'Fechar';
+                break;
+            case 'reset':
+                content = this.title('Reiniciar?', 'Você perderá a jornada atual.') + this.rows(271, 84);
+                break;
+            case 'gameOver':
+                content =
+                    this.title(g.victory ? 'Do outro lado' : 'Fim da jornada', g.ending) +
+                    `<g transform="translate(397 342) scale(1.06)">${explorer(g.victory ? 0 : 2)}</g>` +
+                    text(400, 410, 'Dmytro  /  Sanidade ' + g.sanity) +
+                    text(400, 468, g.visited.size + ' setores  /  ' + g.explored.size + ' encontros');
+                primary = 'Jogar de novo';
+                secondary = '';
+                break;
         }
+        return (
+            content +
+            line(505) +
+            (secondary
+                ? '<path d="M399 521v42" stroke="#303831" stroke-width="3"/>' +
+                  text(197, 556, 'B   ' + secondary, 33) +
+                  text(595, 556, 'A   ' + primary, 33) +
+                  hitBox('b', 0, 506, 395, 78) +
+                  hitBox('a', 396, 506, 404, 78)
+                : half(primary ? 'A   ' + primary : 'Aguarde') + hitBox('a', 0, 506, 800, 78))
+        );
+    }
+    render(tick: number) {
+        const g = this.game;
+        if (g.sector.id !== this.sectorId) {
+            this.backing.innerHTML = print(g.sector);
+            this.sectorId = g.sector.id;
+        }
+        this.backing.style.opacity = g.page === 'world' ? '1' : '.048';
+        this.panel.innerHTML = this.hud() + (g.page === 'world' ? this.stage(tick) : this.overlay());
+        this.root.setAttribute(
+            'aria-label',
+            [
+                g.sector.name,
+                'Sanidade ' + g.sanity,
+                ...Array.from(this.panel.querySelectorAll('text'), (t) => t.textContent),
+            ].join('. '),
+        );
     }
 }

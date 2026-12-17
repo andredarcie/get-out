@@ -20,6 +20,8 @@ export class StatusSeeds {
     ];
 
     public static getStatusByName(name: string): Status {
-        return StatusSeeds.items.find(affliction => affliction.name == name);
+        const status = StatusSeeds.items.find(affliction => affliction.name === name);
+        if (!status) throw new Error('Aflição desconhecida: '+name);
+        return status;
     }
 }

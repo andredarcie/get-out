@@ -1,92 +1,172 @@
-import { Game } from './Game';
+import { Control, Game } from './Game';
+import { AudioManager } from './managers/AudioManager';
+import { LcdRenderer } from './world/LcdRenderer';
 
-const game = Game.getInstance();
-game.start();
+const game = new Game();
+const audio = new AudioManager();
+const root = document.getElementById('lcd-screen')!;
+const renderer = new LcdRenderer(root, game);
+const announce = document.querySelector('output')!;
+const sound = document.getElementById('sound')!;
+let muted = false;
+let elapsed = 0;
+let lastTick = 0;
 
-declare global {
-    interface Window {
-        advanceTime?: (ms: number) => Promise<void>;
-        render_game_to_text?: () => string;
-        __game?: Game;
+function draw() {
+    renderer.render(lastTick);
+    announce.textContent = root.getAttribute('aria-label');
+}
+function advance(ms: number) {
+    const previous = game.dieFace;
+    elapsed += ms;
+    const tick = Math.floor(elapsed / 700);
+    const animate = tick !== lastTick && game.page === 'world';
+    lastTick = tick;
+    const rolling = game.remaining > 0;
+    game.advanceTime(ms);
+    if (animate || (rolling && (previous !== game.dieFace || !game.remaining))) renderer.render(tick);
+    if (rolling && !game.remaining) {
+        announce.textContent = 'Dado ' + game.roll + '. ' + root.getAttribute('aria-label');
+        if (!muted) game.roll >= game.threshold ? audio.playSuccessSound() : audio.playFailSound();
     }
 }
+let last = performance.now();
+function update() {
+    const now = performance.now();
+    advance(now - last);
+    last = now;
+}
+setInterval(update, 30);
 
-window.__game = game;
-
-const getVisiblePageId = (): string | null => {
-    const pages: Array<[string, HTMLElement]> = [
-        ['intro', game.pages.intro],
-        ['world', game.pages.world],
-        ['log', game.pages.log],
-        ['event', game.pages.event],
-        ['skillCheck', game.pages.skillCheck],
-        ['gameOver', game.pages.gameOver],
-        ['rip', game.pages.rip],
-        ['bag', game.pages.bag],
-        ['itemPicker', game.pages.itemPicker],
-        ['map', game.pages.map],
-    ];
-
-    const visibleEntry = pages.find(([, page]) => page.style.display !== 'none');
-    return visibleEntry ? visibleEntry[0] : null;
+type Input = Control | 'sound' | 'full';
+function press(key: Input) {
+    const button = document.querySelector('[data-key="' + key + '"]');
+    button?.classList.add('pressed');
+    setTimeout(() => button?.classList.remove('pressed'), 120);
+    if (key === 'full') {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (document.fullscreenEnabled)
+            document.documentElement.requestFullscreen().catch(() => document.body.classList.toggle('expanded'));
+        else document.body.classList.toggle('expanded');
+        return;
+    }
+    if (key === 'sound') {
+        muted = !muted;
+        audio.setMuted(muted);
+        sound.setAttribute('aria-pressed', String(!muted));
+        if (!muted) audio.playButtonSound();
+        return;
+    }
+    const { page, steps, sector } = game;
+    if (game.remaining) return;
+    game.press(key);
+    if (game.remaining) last = performance.now();
+    draw();
+    if (muted) return;
+    if (game.page === 'gameOver') game.victory ? audio.playVictorySound() : audio.playGameOverSound();
+    else if (game.remaining) audio.playDiceSound();
+    else if (game.sector !== sector) audio.playLcdSectorSound();
+    else if (steps !== game.steps) audio.playLcdStepSound();
+    else if (game.page === 'world' && page === 'world') audio.playLcdBlockedSound();
+    else if (game.page === 'event') audio.playLcdInteractSound();
+    else if (game.page === 'map' && page !== game.page) audio.playMapOpenSound();
+    else if (game.page === 'itemPicker' && page !== game.page) audio.playItemFoundSound();
+    else audio.playButtonSound();
+}
+const keys: Record<string, Input> = {
+    ArrowUp: 'n',
+    ArrowDown: 's',
+    ArrowLeft: 'w',
+    ArrowRight: 'e',
+    w: 'n',
+    s: 's',
+    a: 'w',
+    d: 'e',
+    ' ': 'a',
+    Enter: 'a',
+    e: 'a',
+    Escape: 'b',
+    Backspace: 'b',
+    m: 'map',
+    l: 'log',
+    b: 'bag',
+    f: 'full',
+    x: 'a',
+    z: 'b',
+    v: 'sound',
 };
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('expanded')) {
+        document.body.classList.remove('expanded');
+        return;
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.key === 'Escape' && document.fullscreenElement)) return;
+    const key = keys[e.key] || keys[e.key.toLowerCase()];
+    if (!key) return;
+    e.preventDefault();
+    if (!e.repeat || (game.page === 'world' && ['n', 's', 'w', 'e'].includes(key))) press(key);
+});
+document
+    .querySelectorAll<HTMLButtonElement>('[data-key]')
+    .forEach((b) => (b.onclick = () => press(b.dataset.key as Input)));
+root.addEventListener('pointerdown', (e) => {
+    const key = (e.target as SVGElement).dataset.hit;
+    if (!key || e.button !== 0) return;
+    if (key.startsWith('cell')) {
+        const i = Number(key.slice(4));
+        const dx = (i % 5) - game.col,
+            dy = Math.floor(i / 5) - game.row;
+        press(!dx && !dy ? 'a' : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n');
+    } else if (key.startsWith('row')) {
+        game.cursor = Number(key.slice(3));
+        press('a');
+    } else if (key.startsWith('pin')) {
+        game.cursor = Number(key.slice(3));
+        draw();
+    } else press(key as Control);
+});
 
-const getTextList = (selector: string): string[] => {
-    return Array.from(document.querySelectorAll(selector))
-        .map((node) => (node.textContent || '').trim())
-        .filter(Boolean);
-};
-
-window.advanceTime = (ms: number): Promise<void> => {
-    return new Promise((resolve) => {
-        window.setTimeout(resolve, Math.max(0, ms));
-    });
-};
-
-window.render_game_to_text = (): string => {
-    const visiblePage = getVisiblePageId();
-    const visibleButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-        .filter((button) => button.offsetParent !== null)
-        .map((button) => ({
-            text: (button.textContent || '').trim(),
-            disabled: button.disabled,
-            id: button.id || null,
-        }));
-
-    const payload = {
-        coordinateSystem: 'DOM UI only; top-left origin; no gameplay canvas is used.',
-        visiblePage,
+function snapshot() {
+    return JSON.stringify({
+        visiblePage: game.page,
+        coordinateSystem: '5x3 slots, origin upper left, right +col, down +row. North at top of map.',
         state: {
-            currentState: game.stateManager.currentState,
-            currentDay: game.state.currentDay,
-            currentHour: game.state.clock.currentHour,
-            anteMeridiem: game.state.clock.anteMeridiem,
-            currentMapNodeId: game.state.currentMapNodeId,
-            playerCol: game.state.playerCol,
-            playerRow: game.state.playerRow,
-            visitedSectorsCount: game.state.visitedSectorsCount,
-            exploredLocationsCount: game.state.exploredLocationsCount,
-            pendingExplorationVictory: game.state.pendingExplorationVictory,
-            isVictoryEnding: game.state.isVictoryEnding,
+            currentMapNodeId: game.sector.id,
+            sector: game.sector.name,
+            location: game.location,
+            playerCol: game.col,
+            playerRow: game.row,
+            visitedSectorsCount: game.visited.size,
+            exploredLocationsCount: game.explored.size,
+            currentDay: game.day,
+            time: game.time,
+            isVictoryEnding: game.victory,
         },
-        characters: game.characters.map((character) => ({
-            name: character.name,
-            kinship: character.kinship,
-            sanity: character.sanity,
-            isDead: character.isDead,
-            buried: character.buried,
-            afflictions: character.showAfflictions(),
-        })),
-        visibleButtons,
-        headings: getTextList('h1, h2'),
-        paragraphs: getTextList('p'),
-        logEntries: getTextList('#log-list-result li'),
-        bagItems: getTextList('#bag-item-list li'),
-        itemsToPick: getTextList('#item-picker-page-items-to-pick li'),
-        myItems: getTextList('#item-picker-page-item-my-items li'),
-        mapNodes: getTextList('.map-node-label'),
-        choiceButtons: getTextList('#event-page-choices-btn-list button'),
-    };
-
-    return JSON.stringify(payload, null, 2);
-};
+        characters: [
+            { name: 'Dmytro', sanity: game.sanity, afflictions: game.status?.name || '', isDead: !game.sanity },
+        ],
+        exits: game.sector.exits,
+        objects: game.objects,
+        near: game.target?.label,
+        actions: game.actions,
+        cursor: game.cursor,
+        bagItems: game.bag.map((item) => item.name + item.showAmount()),
+        marked: [...game.picked],
+        dice:
+            game.page === 'skillCheck'
+                ? { minimum: game.threshold, face: game.dieFace, remaining: game.remaining, result: game.roll }
+                : null,
+        display: root.getAttribute('aria-label'),
+        muted,
+        controls: 'Setas: mover ou escolher. Enter: A. Esc: B. M: mapa. B: bolsa. L: diário. F: tela. V: som.',
+    });
+}
+Object.assign(window, {
+    __game: game,
+    render_game_to_text: snapshot,
+    advanceTime: (ms: number) => {
+        if (Number.isFinite(ms) && ms >= 0) advance(ms);
+        last = performance.now();
+    },
+});
+draw();
