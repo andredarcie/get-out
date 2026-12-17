@@ -4,14 +4,28 @@ import {
     getSectorById,
     STAGE_COLS,
     STAGE_ROWS,
-    WorldObject,
     WORLD_SECTORS,
+    WORLD_COLS,
+    sectorCode,
 } from './world/WorldMap';
 import { encounters } from './seeds/EventSeeds';
 import { StatusSeeds } from './seeds/AfflictionSeeds';
+import {
+    Cell,
+    Enemy,
+    createBoard,
+    directions,
+    distance,
+    inside,
+    neighbors,
+    nextStep,
+    same,
+    riskLabels,
+} from './world/Tactics';
 import { ItemSeeds } from './seeds/ItemSeeds';
 import { Item } from './entities/Item';
 import { Status } from './entities/Status';
+import type { Survivor } from './world/Survivors';
 import { Dice } from './entities/Dice';
 
 export type Control = Direction | 'a' | 'b' | 'map' | 'bag' | 'log';
@@ -23,32 +37,34 @@ export type Page =
     | 'log'
     | 'help'
     | 'reset'
-    | 'itemPicker'
     | 'item'
     | 'event'
+    | 'combat'
+    | 'dialogue'
     | 'skillCheck'
     | 'gameOver';
 export const rollDuration = 1080;
 const shortcuts = ['map', 'bag', 'log'] as const;
 const menu = ['map', 'bag', 'log', 'help', 'reset'] as const;
-const delta = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 const border = ['Cruzar o gelo', 'Esperar a ronda'];
 
 export class Game {
     page: Page = 'world';
     sector = getSectorById('camp')!;
-    col = 2;
-    row = 1;
-    facing = 1;
+    col = 5;
+    row = 5;
+    facing: Direction = 'n';
     steps = 0;
     visited = new Set([this.sector.id]);
     explored = new Set<string>();
-    looted = new Set<string>();
+    boards = new Map<string, ReturnType<typeof createBoard>>();
+    opponent: Enemy | undefined = undefined;
+    conversation: { npc: Survivor; reply?: number } | undefined = undefined;
+    gifts = new Set<string>();
+    test: 'search' | 'fight' | 'border' = 'search';
     sanity = 100;
     status: Status | undefined = undefined;
     bag: Item[] = [];
-    found: Item[] = [];
-    picked = new Set<number>();
     log: string[] = [];
     cursor = 0;
     message = '';
@@ -72,44 +88,62 @@ export class Game {
         return String(this.hour % 24).padStart(2, '0') + ':00';
     }
     get location() {
-        return 'ABCDE'[this.sector.x] + (this.sector.y + 1);
+        return sectorCode(this.sector);
     }
     get event() {
         return encounters[this.sector.eventTitle!];
     }
-    get objects() {
-        return this.sector.objects.filter(
-            (o) => !this.looted.has(o.id) && !(this.isEvent(o) && this.explored.has(this.sector.id)),
-        );
+    get board() {
+        let board = this.boards.get(this.sector.id);
+        if (!board) {
+            board = createBoard(this.sector);
+            this.boards.set(this.sector.id, board);
+        }
+        return board;
     }
-    isEvent(o: WorldObject) {
-        return ['piano', 'event', 'gate'].includes(o.kind) || o.id === 'g1-ev';
+    get objects() {
+        return this.board.obstacles;
     }
     get target() {
-        return this.objects.find(
-            (o) =>
-                Math.abs(this.col - o.col) + Math.abs(this.row - o.row) === 1 &&
-                (this.isEvent(o) || ['sign', 'cache'].includes(o.kind)),
-        );
+        if (!same(this, this.board.site) || this.explored.has(this.sector.id)) return undefined;
+        return { label: this.sector.kind === 'border' ? 'Cruzar fronteira' : 'Explorar' };
+    }
+    get risk() {
+        return riskLabels[this.sector.danger];
     }
     get threshold() {
-        return 'target' in this.event ? this.event.target : this.choice === 0 ? 4 : 3;
+        if (this.test === 'fight') return this.opponent?.kind === 'Soldado' ? 4 : 3;
+        if (this.test === 'border') return this.choice === 0 ? 4 : 3;
+        return 2 + this.sector.danger;
     }
+    private blocked(cell: Cell) {
+        return this.objects.some((o) => same(o, cell));
+    }
+    private occupied(cell: Cell) {
+        return this.board.enemies.some((e) => same(e, cell));
+    }
+
     get actions(): string[] {
         switch (this.page) {
             case 'menu':
                 return ['Mapa', 'Bolsa', 'Diário', 'Como jogar', 'Reiniciar'];
-            case 'event': {
-                const e = this.event;
-                if ('target' in e) return [e.action + '  /  ' + e.target + '+', e.avoid + '  /  −10'];
-                if ('border' in e) return [border[0] + '  /  4+', border[1] + '  /  3+'];
-                if ('refuge' in e) return ['Descansar  /  +15', 'Vasculhar'];
-                return ['Vasculhar', 'Seguir'];
+            case 'event':
+                return this.sector.kind === 'border'
+                    ? [border[0] + '  /  4+', border[1] + '  /  3+', 'Sair']
+                    : ['Explorar  /  ' + (2 + this.sector.danger) + '+', 'Sair'];
+            case 'combat':
+                return ['Jogar dado'];
+            case 'dialogue': {
+                const { npc, reply } = this.conversation!;
+                if (reply === undefined) return [...npc.replies.map((option) => option.label), 'Despedir-se'];
+                const outcome = npc.replies[reply].outcome;
+                if (outcome === 'rob') {
+                    return this.bag.length ? ['Entregar ' + this.bag[0].name, 'Resistir'] : ['Resistir'];
+                }
+                return [outcome === 'fight' ? 'Defender-se' : 'Continuar'];
             }
             case 'reset':
                 return ['Voltar', 'Recomeçar'];
-            case 'itemPicker':
-                return this.found.map((item) => item.name);
             case 'bag':
                 return this.bag.map((item) => item.name + item.showAmount());
             case 'item':
@@ -127,7 +161,7 @@ export class Game {
     }
     private open(page: Page, cursor = 0) {
         this.page = page;
-        this.cursor = page === 'map' ? WORLD_SECTORS.indexOf(this.sector) : cursor;
+        this.cursor = page === 'map' ? this.sector.y * WORLD_COLS + this.sector.x : cursor;
         this.message = '';
     }
     private change(amount: number, text: string) {
@@ -142,72 +176,187 @@ export class Game {
         }
     }
     private move(dir: Direction) {
+        const [dx, dy] = directions[dir];
+        let cell = { col: this.col + dx, row: this.row + dy };
+        this.facing = dir;
         this.message = '';
-        const [dx, dy] = delta[dir];
-        this.facing = dx || this.facing;
-        let x = this.col + dx,
-            y = this.row + dy;
-        if (x < 0 || y < 0 || x >= STAGE_COLS || y >= STAGE_ROWS) {
+        if (!inside(cell)) {
             const next = getNeighborSector(this.sector, dir);
             if (!next) {
                 this.message = 'Sem passagem.';
                 return;
             }
             this.sector = next;
-            x = (x + STAGE_COLS) % STAGE_COLS;
-            y = (y + STAGE_ROWS) % STAGE_ROWS;
-            // Enter at the closest free slot when a prop blocks the opposite edge.
-            const cells = Array.from({ length: STAGE_COLS * STAGE_ROWS }, (_, i) => [
-                i % STAGE_COLS,
-                Math.floor(i / STAGE_COLS),
-            ]);
-            const distance = ([c, r]: number[]) => Math.abs(c - x) + Math.abs(r - y);
-            [x, y] = cells
-                .sort((a, b) => distance(a) - distance(b))
-                .find(([c, r]) => !this.objects.some((o) => o.col === c && o.row === r && o.solid))!;
+            cell = { col: (cell.col + STAGE_COLS) % STAGE_COLS, row: (cell.row + STAGE_ROWS) % STAGE_ROWS };
             if (!this.visited.has(next.id)) {
                 this.visited.add(next.id);
                 this.change(-4 - (this.status?.healthPerHour || 0), next.name);
-                if (this.target) this.message = '';
+                if (!this.sanity) return;
             }
-        } else {
-            const hit = this.objects.find((o) => o.col === x && o.row === y && o.solid);
-            if (hit) return this.interact(hit);
         }
-        this.col = x;
-        this.row = y;
-        this.steps++;
-    }
-    private interact(o = this.target) {
-        if (!o && !this.steps) return this.open('help');
-        if (!o) {
-            this.message = 'Aproxime-se de um objeto.';
+        if (this.blocked(cell)) {
+            this.message = 'Caminho bloqueado.';
             return;
         }
-        if (this.isEvent(o)) this.open('event');
-        else if (o.kind === 'cache') {
-            this.looted.add(o.id);
-            this.note(o.label);
-            this.search();
-        } else this.message = o.label;
-    }
-    private search() {
-        this.found = Array.from({ length: 4 }, () => ItemSeeds.getOneRandomItem());
-        this.picked.clear();
-        this.open('itemPicker');
-    }
-    private take() {
-        for (const index of this.picked) {
-            const item = this.found[index];
-            const stack = this.bag.find((i) => i.name === item.name);
-            if (stack) stack.increaseAmount();
-            else this.bag.push(item);
-            this.note('Bolsa + ' + item.name);
+        const enemy = this.board.enemies.find((e) => same(cell, e));
+        if (enemy) {
+            this.challenge(enemy);
+            return;
         }
+        this.col = cell.col;
+        this.row = cell.row;
+        this.steps++;
+        this.collect();
+        this.enemyTurn();
+        if (this.page === 'world') {
+            if (this.board.npc && same(this, this.board.npc)) this.talk(this.board.npc);
+            else if (this.target) this.open('event');
+        }
+    }
+
+    private talk(npc: Survivor) {
+        this.conversation = { npc };
+        this.open('dialogue');
+    }
+
+    private reply() {
+        const talk = this.conversation!;
+        const { npc } = talk;
+        if (talk.reply === undefined) {
+            if (this.cursor >= npc.replies.length) {
+                this.closeDialogue();
+                return;
+            }
+            talk.reply = this.cursor;
+            this.cursor = 0;
+            return;
+        }
+
+        const outcome = npc.replies[talk.reply].outcome;
+        const surrender = outcome === 'rob' && this.bag.length > 0 && this.cursor === 0;
+        this.closeDialogue();
+        if (surrender) {
+            const item = this.bag[0];
+            item.decreaseAmount();
+            if (!item.amount) this.bag.shift();
+            this.board.npc = undefined;
+            this.message = npc.name + ' levou ' + item.name + '.';
+            this.note(this.message);
+        } else if (outcome === 'rob' || outcome === 'fight') {
+            this.board.npc = undefined;
+            const cell = neighbors(this).find((p) => !this.blocked(p) && !this.occupied(p)) ?? npc;
+            const enemy: Enemy = { ...cell, kind: 'Saqueador', alerted: true };
+            this.board.enemies.push(enemy);
+            this.note(npc.name + ' atacou.');
+            this.challenge(enemy);
+        } else if (outcome === 'gift') {
+            if (this.gifts.has(npc.name)) {
+                this.message = npc.name + ' já lhe deu tudo que podia.';
+                return;
+            }
+            this.gifts.add(npc.name);
+            const item = new Item(npc.gift!, ItemSeeds.getOneRandomItem().status);
+            item.recovery = 10;
+            item.amount = 1;
+            this.placeLoot(item);
+            this.message = npc.name + ' deixou ' + item.name + ' no chão.';
+            this.note(this.message);
+        }
+    }
+
+    private closeDialogue() {
+        this.conversation = undefined;
         this.open('world');
-        this.message = this.picked.size ? 'Guardado na bolsa.' : 'Nada recolhido.';
-        this.found = [];
-        this.picked.clear();
+    }
+
+    private collect() {
+        const index = this.board.loot.findIndex((drop) => same(drop, this));
+        if (index < 0) return;
+        const [{ item }] = this.board.loot.splice(index, 1);
+        const stack = this.bag.find((i) => i.name === item.name);
+        if (stack) stack.increaseAmount();
+        else this.bag.push(item);
+        this.message = 'Recolhido: ' + item.name;
+        this.note(this.message);
+    }
+
+    private enemyTurn() {
+        let encounter: Enemy | undefined;
+        for (const enemy of this.board.enemies) {
+            const gap = distance(enemy, this);
+            if (gap > 4) enemy.alerted = false;
+            if (gap <= 3 && !enemy.alerted) {
+                enemy.alerted = true;
+                continue;
+            }
+            if (!enemy.alerted) continue;
+            if (gap <= 1) {
+                encounter ??= enemy;
+                continue;
+            }
+            const step = nextStep(
+                enemy,
+                this,
+                (p) =>
+                    this.blocked(p) ||
+                    (this.board.npc && same(p, this.board.npc)) ||
+                    this.board.enemies.some((other) => other !== enemy && same(other, p)),
+            );
+            if (step) {
+                Object.assign(enemy, step);
+                if (distance(enemy, this) === 1) encounter ??= enemy;
+            }
+        }
+        if (encounter) this.challenge(encounter);
+    }
+
+    private challenge(enemy: Enemy) {
+        enemy.alerted = true;
+        this.opponent = enemy;
+        this.test = 'fight';
+        this.open('combat');
+    }
+
+    private interact() {
+        if (this.board.npc && same(this, this.board.npc)) this.talk(this.board.npc);
+        else if (this.target) this.open('event');
+        else if (!this.steps) this.open('help');
+        else this.message = 'Pise na entrada de um local.';
+    }
+
+    private dropReward() {
+        const item = ItemSeeds.getOneRandomItem();
+        const risk = this.sector.danger;
+        if (risk) {
+            const recovery = risk * 10 + 5;
+            const reward = new Item(risk === 2 ? 'Kit militar' : 'Estojo de primeiros socorros', item.status);
+            reward.recovery = recovery;
+            reward.amount = 1;
+            this.placeLoot(reward);
+        } else this.placeLoot(item);
+    }
+
+    private placeLoot(item: Item) {
+        const p = neighbors(this).find(
+            (p) => !this.blocked(p) && !this.occupied(p) && !this.board.loot.some((o) => same(o, p)),
+        );
+        const cell =
+            p ??
+            Array.from({ length: STAGE_COLS * STAGE_ROWS }, (_, i) => ({
+                col: i % STAGE_COLS,
+                row: Math.floor(i / STAGE_COLS),
+            }))
+                .filter(
+                    (p) =>
+                        !same(this, p) &&
+                        !this.blocked(p) &&
+                        !this.occupied(p) &&
+                        !this.board.loot.some((o) => same(p, o)),
+                )
+                .sort((a, b) => distance(a, this) - distance(b, this))[0];
+        this.board.loot.push({ ...cell, item });
+        this.message = 'Achado no chão: ' + item.name;
+        this.note(this.message);
     }
     private itemIndex = 0;
     get selectedItem() {
@@ -216,12 +365,19 @@ export class Game {
     private use() {
         const item = this.selectedItem;
         if (!this.cursor) {
-            if (item.status !== this.status) {
+            if (item.recovery) {
+                if (this.sanity === 100) {
+                    this.message = 'Sanidade cheia.';
+                    return;
+                }
+                this.change(item.recovery, item.name);
+            } else if (item.status !== this.status) {
                 this.message = 'Não há essa aflição.';
                 return;
+            } else {
+                this.note(item.status.name + ' passou.');
+                this.status = undefined;
             }
-            this.note(item.status.name + ' passou.');
-            this.status = undefined;
         } else this.note('Descartei ' + item.name);
         item.decreaseAmount();
         if (!item.amount) this.bag.splice(this.itemIndex, 1);
@@ -229,17 +385,17 @@ export class Game {
     }
     private choose() {
         this.choice = this.cursor;
-        const e = this.event;
-        this.explored.add(this.sector.id);
-        this.note(this.sector.eventTitle + ' ' + this.actions[this.cursor]);
-        this.open('world');
-        if ('border' in e || ('target' in e && !this.choice)) {
-            this.roll = 0;
-            this.remaining = rollDuration;
-            this.open('skillCheck');
-        } else if ('target' in e) this.change(-10, 'A lembrança persiste.');
-        else if ('refuge' in e && !this.choice) this.change(15, 'Uma hora de paz.');
-        else if ('refuge' in e || !this.choice) this.search();
+        if (this.actions[this.cursor] === 'Sair') {
+            this.open('world');
+            return;
+        }
+        this.test = this.sector.kind === 'border' ? 'border' : 'search';
+        this.startRoll();
+    }
+    private startRoll() {
+        this.roll = 0;
+        this.remaining = rollDuration;
+        this.open('skillCheck');
     }
     advanceTime(ms: number) {
         if (!this.remaining) return;
@@ -256,50 +412,57 @@ export class Game {
     // The preview and the committed outcome use the same calculation.
     get rollEffect() {
         if (!this.roll) return { text: '', delta: 0 };
-        const e = this.event;
-        const success = this.roll >= this.threshold;
-        const penalty = this.roll === 1 ? 12 : 0;
-        if ('border' in e) {
-            const delta = success ? (this.choice ? 0 : 10) : (this.choice ? -15 : -45) - penalty;
-            return { text: success ? 'Travessia segura' : 'Travessia', delta };
+        const win = this.roll >= this.threshold;
+        if (this.test === 'border') {
+            return {
+                text: win ? 'Travessia segura' : 'Travessia',
+                delta: win ? 0 : -(this.choice ? 15 : 45) - (this.roll === 1 ? 12 : 0),
+            };
         }
-        if ('target' in e) {
-            if (success)
-                return {
-                    text: e.success,
-                    delta: (e.target === 3 ? 15 : 20) + (this.roll === 6 && !this.status ? 10 : 0),
-                };
-            const loss = (e.target === 3 ? 18 : 32) * (this.status ? 1.5 : 1);
-            return { text: e.status, delta: -loss - penalty };
-        }
-        return { text: '', delta: 0 };
+        if (this.test === 'search')
+            return { text: win ? 'Suprimento encontrado' : 'Inimigo na entrada', delta: 0 };
+        return {
+            text: win ? 'Inimigo derrotado' : 'Você recuou',
+            delta: win ? 0 : -(this.opponent?.kind === 'Soldado' ? 22 : 14) - (this.roll === 1 ? 8 : 0),
+        };
     }
     private resolve() {
         if (!this.roll) return;
-        const e = this.event;
-        const success = this.roll >= this.threshold;
+        const win = this.roll >= this.threshold;
+        const result = this.rollEffect;
         this.note('Dado ' + this.roll + ' / mínimo ' + this.threshold);
         this.open('world');
-        const { text, delta } = this.rollEffect;
-        if (this.roll === 6 && this.status) {
-            this.note(this.status.name + ' passou.');
-            this.status = undefined;
-        }
-        if ('border' in e) {
-            this.change(delta, text);
+        if (this.test === 'border') {
+            this.change(result.delta, result.text);
             if (!this.sanity) return;
             this.victory = true;
-            this.ending = this.choice
-                ? success
-                    ? 'A ronda passa. Você cruza a ponte.'
-                    : 'Holofotes. Você escapa por pouco.'
-                : success
-                  ? 'O gelo sustenta. A margem, enfim.'
-                  : 'Água gelada. Você chega a nado.';
+            this.ending = win ? 'Você alcança a margem norte.' : 'Você cruza a fronteira por pouco.';
             this.open('gameOver');
-        } else if ('target' in e) {
-            if (!success) this.status = StatusSeeds.getStatusByName(e.status);
-            this.change(delta, text);
+        } else if (this.test === 'search') {
+            this.explored.add(this.sector.id);
+            if (win) {
+                this.dropReward();
+                return;
+            }
+            const cell = neighbors(this).find((p) => !this.blocked(p) && !this.occupied(p)) ?? this.board.site;
+            const kind = this.sector.danger === 2 ? 'Soldado' : 'Mutante';
+            const enemy: Enemy = { ...cell, kind, alerted: true };
+            this.board.enemies.push(enemy);
+            this.challenge(enemy);
+        } else {
+            const enemy = this.opponent!;
+            if (win || enemy.kind === 'Saqueador')
+                this.board.enemies = this.board.enemies.filter((e) => e !== enemy);
+            if (!win) {
+                const retreat = neighbors(enemy).find(
+                    (p) => distance(p, this) > 1 && !this.blocked(p) && !this.occupied(p),
+                );
+                if (retreat && enemy.kind !== 'Saqueador') Object.assign(enemy, retreat);
+                enemy.alerted = false;
+                this.status = StatusSeeds.getStatusByName(enemy.kind === 'Mutante' ? 'Medo' : 'Trauma');
+            }
+            this.opponent = undefined;
+            this.change(result.delta, result.text);
         }
     }
     private restart() {
@@ -319,9 +482,15 @@ export class Game {
             if (['world', 'menu', ...shortcuts].includes(this.page)) this.open(this.page === key ? 'world' : key);
             return;
         }
+        if (this.page === 'combat' && key === 'b') return;
+        if (key === 'b' && this.page === 'dialogue') {
+            const reply = this.conversation!.reply;
+            const outcome = reply === undefined ? undefined : this.conversation!.npc.replies[reply].outcome;
+            if (outcome !== 'rob' && outcome !== 'fight') this.closeDialogue();
+            return;
+        }
         if (key === 'b') {
-            if (this.page === 'itemPicker') this.take();
-            else if (this.page === 'item') this.open('bag', this.itemIndex);
+            if (this.page === 'item') this.open('bag', this.itemIndex);
             else if (this.page === 'reset' || this.page === 'help') this.open('menu');
             else this.open(this.page === 'world' ? 'menu' : 'world');
             return;
@@ -330,13 +499,16 @@ export class Game {
         const n = this.actions.length;
         if (key !== 'a') {
             this.message = '';
-            const stride = this.page === 'map' && (key === 'n' || key === 's') ? 5 : 1;
+            const stride = this.page === 'map' && (key === 'n' || key === 's') ? WORLD_COLS : 1;
             if (n) this.cursor = (this.cursor + n + stride * (key === 'n' || key === 'w' ? -1 : 1)) % n;
             return;
         }
         switch (this.page) {
             case 'menu':
                 this.open(menu[this.cursor]);
+                break;
+            case 'dialogue':
+                this.reply();
                 break;
             case 'event':
                 this.choose();
@@ -345,11 +517,8 @@ export class Game {
                 if (this.cursor) this.restart();
                 else this.open('menu');
                 break;
-            case 'itemPicker':
-                this.message = '';
-                if (this.picked.has(this.cursor)) this.picked.delete(this.cursor);
-                else if (this.picked.size < 2) this.picked.add(this.cursor);
-                else this.message = 'Limite de 2 itens.';
+            case 'combat':
+                this.startRoll();
                 break;
             case 'bag':
                 if (n) {

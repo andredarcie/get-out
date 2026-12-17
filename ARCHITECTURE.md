@@ -2,16 +2,16 @@
 
 ## Partida solo
 
-`src/Game.ts` concentra o estado da jornada de Dmytro. A entrada por toque e teclado passa por `src/index.ts`, que envia comandos para `Game.press`. A lógica de jogo independe do DOM. O estado inicial é a exploração em C4, com 100 de sanidade às 08h. O reinício cria um estado limpo na mesma instância e mantém os controles conectados.
+`src/Game.ts` concentra o estado da jornada de Dmytro. A entrada por toque e teclado passa por `src/index.ts`, que envia comandos para `Game.press`. A lógica de jogo independe do DOM. O estado inicial é a exploração em E6, com 100 de sanidade às 08h. O reinício cria um estado limpo na mesma instância e mantém os controles conectados.
 
-- `world/WorldMap.ts` define setores, conexões e objetos sólidos. A grade global mede 5 × 4 e cada setor tem 5 × 3 posições. O canto superior esquerdo é a origem. As coordenadas impressas usam colunas A–E e linhas 1–4.
-- `visited` controla o custo de viagem. `explored` registra os encontros resolvidos e `looted` registra as malas abertas. Consultar um evento e voltar antes de escolher preserva o encontro.
+- `world/WorldMap.ts` define setores, conexões e objetos sólidos. A grade global mede 9 × 6 e cada setor tem 11 × 7 posições. O canto superior esquerdo é a origem. As coordenadas impressas usam colunas A–I e linhas 1–6.
+- `visited` controla o custo de viagem. `explored` registra os encontros resolvidos e `gifts` registra os presentes dos sobreviventes. Consultar um evento e voltar antes de escolher preserva o encontro.
 - `seeds/EventSeeds.ts` associa cada título a um teste, busca, refúgio ou travessia. Um único estado de aflição afeta o custo por hora e a perda por falha. A bolsa agrupa objetos iguais. As associações entre itens e aflições estão em `ItemSeeds` e `AfflictionSeeds`.
 - `advanceTime` controla a animação do dado. O resultado é sorteado uma única vez no fim do intervalo. A tela de resultado e a aplicação da consequência consultam `rollEffect`. O fim da partida ocorre ao perder toda a sanidade ou concluir a travessia.
 
 ## Apresentação
 
-O HTML e o CSS formam a carcaça, o direcional e os botões. O visor é um SVG de 800 × 584. `world/Print.ts` gera a ilustração colorida por setor. `world/Segments.ts` desenha os dígitos de sete segmentos, as poses de Dmytro, os objetos e os dados. `world/LcdRenderer.ts` combina a impressão com os segmentos ativos e inativos e as áreas de toque. As consultas, escolhas e finais usam o mesmo visor.
+O HTML e o CSS formam a carcaça, o direcional e os botões. `world/Terrain.ts` compõe o fundo fixo do setor e a iluminação acompanha o relógio. `world/BoardArt.ts` desenha as peças e as áreas de toque da grade. `world/Atlas.ts` fornece a cartografia e os símbolos de cada tipo de lugar. `world/Portrait.ts` gera os retratos das conversas e dos combates. `world/Tactics.ts` gera os obstáculos, a posição do local e os inimigos, e calcula caminhos por busca em largura. O visor é um SVG de 800 × 584. `world/Print.ts` gera a ilustração colorida por setor. `world/Segments.ts` desenha os dígitos de sete segmentos, as poses de Dmytro, os objetos e os dados. `world/LcdRenderer.ts` combina a impressão com os segmentos ativos e inativos e as áreas de toque. As consultas, escolhas e finais usam o mesmo visor.
 
 `managers/AudioManager.ts` sintetiza os efeitos com Web Audio após a primeira interação. O jogo carrega as fontes locais pelo Parcel.
 

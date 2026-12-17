@@ -13,15 +13,7 @@ export type LandmarkType =
     | 'palace'
     | 'border';
 
-export type WorldObjectKind =
-    | 'event'
-    | 'cache'
-    | 'rubble'
-    | 'car'
-    | 'tree'
-    | 'sign'
-    | 'piano'
-    | 'gate';
+export type WorldObjectKind = 'event' | 'cache' | 'rubble' | 'car' | 'tree' | 'sign' | 'piano' | 'gate';
 
 export interface WorldObject {
     id: string;
@@ -48,13 +40,13 @@ export interface WorldSector {
     objects: WorldObject[];
 }
 
-export const WORLD_COLS = 5;
-export const WORLD_ROWS = 4;
+export const WORLD_COLS = 9;
+export const WORLD_ROWS = 6;
 
-export const STAGE_COLS = 5;
-export const STAGE_ROWS = 3;
+export const STAGE_COLS = 11;
+export const STAGE_ROWS = 7;
 
-export const WORLD_SECTORS: WorldSector[] = [
+const originalSectors: WorldSector[] = [
     // ── ROW 0 (NORTE — MARGEM & FRONTEIRA) ────────────────────────────────
     {
         id: 'f3',
@@ -426,6 +418,95 @@ export const WORLD_SECTORS: WorldSector[] = [
         ],
     },
 ];
+
+type District = [name: string, landmark: LandmarkType, danger: 0 | 1 | 2, detail: string];
+
+// Each row follows the coordinates printed on the map. Gaps are filled by the original neighborhoods.
+const expansion: Partial<Record<number, District>>[] = [
+    {
+        0: ['Eclusa', 'bridge', 1, 'A água bate abaixo das comportas.'],
+        1: ['Cais Norte', 'bridge', 1, 'Um rebocador preso no gelo.'],
+        2: ['Torre de Vigia', 'blocks', 2, 'Uma janela vigia a margem.'],
+        3: ['Alfândega', 'blocks', 2, 'Carimbos e passaportes molhados.'],
+        5: ['Barreira Leste', 'bridge', 2, 'O arame some na neblina.'],
+        6: ['Pátio Aduaneiro', 'station', 2, 'Caminhões vazios aguardam a revista.'],
+        7: ['Estação de Rádio', 'blocks', 1, 'A antena ainda se move com o vento.'],
+        8: ['Bosque da Margem', 'park', 0, 'O rio ficou para trás das árvores.'],
+    },
+    {
+        0: ['Estaleiro', 'bridge', 2, 'Cascos virados e chapas soltas.'],
+        1: ['Porto Fluvial', 'bridge', 1, 'Cordas apodrecem nos postes.'],
+        2: ['Galeria de Bombas', 'blocks', 1, 'A água pinga por entre os tubos.'],
+        3: ['Travessa do Rio', 'blocks', 0, 'A rua desce até a água.'],
+        4: ['Avenida da Margem', 'blocks', 0, 'A via larga leva à fronteira.'],
+        5: ['Arquivo Municipal', 'palace', 1, 'As gavetas foram reviradas.'],
+        6: ['Reservatório', 'pool', 1, 'Um cilindro de concreto sobre o bairro.'],
+        7: ['Subestação', 'blocks', 2, 'Os transformadores ficaram em silêncio.'],
+        8: ['Chácara do Leste', 'school', 0, 'Um poço no meio do pomar.'],
+    },
+    {
+        0: ['Pedreira', 'park', 2, 'Pedras soltas descem o barranco.'],
+        1: ['Serraria', 'blocks', 1, 'A lâmina parou no meio da tora.'],
+        4: ['Posto Rodoviário', 'station', 0, 'A placa aponta para a margem.'],
+        7: ['Oficina de Ônibus', 'station', 1, 'Uma fila de ônibus sem rodas.'],
+        8: ['Antena Sul', 'blocks', 1, 'Cabos atravessam o terreno.'],
+    },
+    {
+        0: ['Lagoa de Cinzas', 'pool', 2, 'O vento espalha pó preto.'],
+        1: ['Termelétrica', 'blocks', 2, 'As chaminés cobrem o horizonte.'],
+        7: ['Mercado do Leste', 'pharmacy', 1, 'Só restam engradados quebrados.'],
+        8: ['Pomar Comunitário', 'park', 0, 'Alguém deixou um balde sob a neve.'],
+    },
+    {
+        0: ['Garagem Oeste', 'blocks', 1, 'Portões abertos. Nenhum motor.'],
+        1: ['Depósito de Carvão', 'station', 2, 'O chão escureceu até os muros.'],
+        7: ['Lavanderia Pública', 'pool', 0, 'Lençóis gelados no varal.'],
+        8: ['Conjunto Aurora', 'blocks', 1, 'Um corredor de varandas sem luz.'],
+    },
+    {
+        0: ['Casa de Máquinas', 'blocks', 1, 'Uma correia bate com o vento.'],
+        1: ['Pátio de Cargas', 'station', 1, 'Vagões sem destino.'],
+        7: ['Horta Abandonada', 'park', 0, 'A terra dura rachou ao redor das mudas.'],
+        8: ['Escola Técnica', 'school', 1, 'O relógio do pátio ainda marca as oito.'],
+    },
+];
+
+function exitsAt(x: number, y: number): WorldSector['exits'] {
+    return { n: y > 0, s: y < WORLD_ROWS - 1, w: x > 0, e: x < WORLD_COLS - 1 };
+}
+
+const relocated = originalSectors.map((sector) => {
+    const x = sector.x + 2;
+    const y = sector.kind === 'border' ? 0 : sector.y + 2;
+    return { ...sector, x, y, exits: exitsAt(x, y) };
+});
+
+export const WORLD_SECTORS: WorldSector[] = expansion.flatMap((row, y) =>
+    Array.from({ length: WORLD_COLS }, (_, x): WorldSector => {
+        const previous = relocated.find((s) => s.x === x && s.y === y);
+        if (previous) return previous;
+        const [name, landmark, danger, subtitle] = row[x]!;
+        const id = 'district-' + x + '-' + y;
+        return {
+            id,
+            x,
+            y,
+            name,
+            shortName: name,
+            subtitle,
+            landmark,
+            danger,
+            eventTitle: null,
+            act: y < 2 ? 'Ato III' : 'Ato II',
+            kind: 'event',
+            objects: [],
+            exits: exitsAt(x, y),
+        };
+    }),
+);
+
+export const sectorCode = ({ x, y }: Pick<WorldSector, 'x' | 'y'>) => String.fromCharCode(65 + x) + (y + 1);
+export const BORDER_CODE = sectorCode(WORLD_SECTORS.find((s) => s.kind === 'border')!);
 
 export function getSectorById(id: string): WorldSector | undefined {
     return WORLD_SECTORS.find((s) => s.id === id);

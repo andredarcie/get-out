@@ -1,4 +1,5 @@
 import { Control, Game } from './Game';
+import { STAGE_COLS } from './world/WorldMap';
 import { AudioManager } from './managers/AudioManager';
 import { LcdRenderer } from './world/LcdRenderer';
 
@@ -9,22 +10,16 @@ const renderer = new LcdRenderer(root, game);
 const announce = document.querySelector('output')!;
 const sound = document.getElementById('sound')!;
 let muted = false;
-let elapsed = 0;
-let lastTick = 0;
 
 function draw() {
-    renderer.render(lastTick);
+    renderer.render();
     announce.textContent = root.getAttribute('aria-label');
 }
 function advance(ms: number) {
     const previous = game.dieFace;
-    elapsed += ms;
-    const tick = Math.floor(elapsed / 700);
-    const animate = tick !== lastTick && game.page === 'world';
-    lastTick = tick;
     const rolling = game.remaining > 0;
     game.advanceTime(ms);
-    if (animate || (rolling && (previous !== game.dieFace || !game.remaining))) renderer.render(tick);
+    if (rolling && (previous !== game.dieFace || !game.remaining)) renderer.render();
     if (rolling && !game.remaining) {
         announce.textContent = 'Dado ' + game.roll + '. ' + root.getAttribute('aria-label');
         if (!muted) game.roll >= game.threshold ? audio.playSuccessSound() : audio.playFailSound();
@@ -68,9 +63,9 @@ function press(key: Input) {
     else if (game.sector !== sector) audio.playLcdSectorSound();
     else if (steps !== game.steps) audio.playLcdStepSound();
     else if (game.page === 'world' && page === 'world') audio.playLcdBlockedSound();
-    else if (game.page === 'event') audio.playLcdInteractSound();
+    else if (game.page === 'event' || game.page === 'dialogue') audio.playLcdInteractSound();
     else if (game.page === 'map' && page !== game.page) audio.playMapOpenSound();
-    else if (game.page === 'itemPicker' && page !== game.page) audio.playItemFoundSound();
+    else if (game.page === 'combat' || game.message.startsWith('Recolhido')) audio.playLcdInteractSound();
     else audio.playButtonSound();
 }
 const keys: Record<string, Input> = {
@@ -114,8 +109,8 @@ root.addEventListener('pointerdown', (e) => {
     if (!key || e.button !== 0) return;
     if (key.startsWith('cell')) {
         const i = Number(key.slice(4));
-        const dx = (i % 5) - game.col,
-            dy = Math.floor(i / 5) - game.row;
+        const dx = (i % STAGE_COLS) - game.col,
+            dy = Math.floor(i / STAGE_COLS) - game.row;
         press(!dx && !dy ? 'a' : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n');
     } else if (key.startsWith('row')) {
         game.cursor = Number(key.slice(3));
@@ -129,7 +124,7 @@ root.addEventListener('pointerdown', (e) => {
 function snapshot() {
     return JSON.stringify({
         visiblePage: game.page,
-        coordinateSystem: '5x3 slots, origin upper left, right +col, down +row. North at top of map.',
+        coordinateSystem: '11x7 slots, origin upper left, right +col, down +row. North at top of map.',
         state: {
             currentMapNodeId: game.sector.id,
             sector: game.sector.name,
@@ -151,7 +146,10 @@ function snapshot() {
         actions: game.actions,
         cursor: game.cursor,
         bagItems: game.bag.map((item) => item.name + item.showAmount()),
-        marked: [...game.picked],
+        enemies: game.board.enemies,
+        npc: game.board.npc && { name: game.board.npc.name, col: game.board.npc.col, row: game.board.npc.row },
+        loot: game.board.loot.map(({ col, row, item }) => ({ col, row, item: item.name })),
+        site: { ...game.board.site, risk: game.risk },
         dice:
             game.page === 'skillCheck'
                 ? { minimum: game.threshold, face: game.dieFace, remaining: game.remaining, result: game.roll }
@@ -167,6 +165,7 @@ Object.assign(window, {
     advanceTime: (ms: number) => {
         if (Number.isFinite(ms) && ms >= 0) advance(ms);
         last = performance.now();
+        renderer.render();
     },
 });
 draw();

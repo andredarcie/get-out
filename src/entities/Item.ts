@@ -11,6 +11,8 @@ export class Item {
         this._status = status;
     }
 
+    recovery = 0;
+
     get name(): string {
         return this._name;
     }

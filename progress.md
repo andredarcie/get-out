@@ -201,3 +201,22 @@ Base conferida. Preservar os 20 setores, o mapa 5×4 e a grade local 5×3. Dmytr
 Pedido: recuperar a atmosfera sombria da cidade mantendo o portátil solo.
 - Paleta grafite e vermelho oxidado, emblema e inscrição em cirílico, LCD cinza-esverdeado e Dmytro encapuzado. Céu industrial, estação desativada, neblina, arame e concreto nos setores. Sem alterações nas regras.
 - Conferidos o cliente da skill, o build Parcel, o TypeScript estrito e o HTML offline. Testes e2e e screenshot-check passaram nos 20 setores e em cinco dimensões. Próxima verificação sugerida em um telefone físico.
+
+## Visão de cima e turnos
+- Grade de 11 × 7 em cada setor do mapa. Entradas coloridas, cobertura visual de rochas e sucata, coleta ao pisar e casa marcada para Dmytro.
+- Mutantes, soldados e rebeldes detectam Dmytro em até três casas. A exclamação avisa antes da aproximação pelo caminho livre mais curto. Combate e busca usam o visor de dados.
+- Locais de risco baixo, moderado e alto pedem 2+, 3+ e 4+. A recompensa aparece no cenário. Kits militares recuperam 25 de sanidade.
+- Conferidos os 20 setores, cinco tamanhos de tela e o fluxo por toque e teclado.
+
+## Mundo fixo ampliado
+- O mapa cresceu de 20 para 54 setores. Os bairros originais estão no centro, com 34 setores ao redor, estação em E6 e fronteira em E1.
+- Cada setor tem 77 casas. Foram fixados os suprimentos no chão e os pontos iniciais dos obstáculos, personagens e inimigos. O dado continua decidindo os encontros.
+- O minimapa e o mapa completo usam as coordenadas A–I e 1–6. Conferidos cinco tamanhos de tela, conectividade de 54 setores, rotas, partida até a fronteira e build offline.
+
+## 2026-12-17 — Nova arte do portátil e da cidade
+- A carcaça ganhou logotipo próprio, serigrafia industrial com torres e sol vermelho, direcional com relevos, faixas e visor maior. A estação, os caminhos dos parques, as pontes e as ruas recebem impressões vetoriais fixas, armazenadas por setor ativo.
+- Novas silhuetas para Dmytro, civis, combatentes, obstáculos, entradas e suprimentos. O mapa mostra o tipo de lugar por símbolo, o risco e a posição. A exploração usa a paisagem do setor. Diálogos e combates têm retratos em tinta, e o dado do jogador fica em negativo.
+- Cliente da skill verificado no tabuleiro e na exploração. A primeira rodada passou em 54 setores, cinco dimensões e no roteiro de diálogos, inclusive roubo e combate. A inspeção detectou cortes de asfalto nas ruas deslocadas. Corrigido o comprimento das pistas.
+- Iluminação de fim de tarde e noite muda com a hora, sem consumir turnos. Sinais de alerta respeitam a preferência por redução de movimento. Novos ícones na bolsa e no chão e novo diário.
+- Verificação final em 17/12. TypeScript estrito e Parcel passaram. O HTML offline passou no percurso até a fronteira, nos diálogos, no teste de tela cheia e de reinício, na inspeção das áreas de toque de 4.158 casas, nos 54 painéis de exploração e em cinco tamanhos de tela. Capturas em test-artifacts/lcd.
+- Próxima verificação sugerida em um celular físico, especialmente o contraste do LCD sob luz direta.

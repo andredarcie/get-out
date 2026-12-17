@@ -26,7 +26,7 @@ export function digits(value: string, x: number, y: number, scale = 1) {
                         : pieces
                               .map(
                                   (p, i) =>
-                                      `<path opacity="${lcd[+d]?.includes('abcdefg'[i]) ? 1 : 0.072}" d="${p}"/>`,
+                                      `<path opacity="${d !== ' ' && lcd[+d]?.includes('abcdefg'[i]) ? 1 : 0.072}" d="${p}"/>`,
                               )
                               .join('')
                 }</g>`;
@@ -89,10 +89,12 @@ export function prop(kind: WorldObjectKind, west = false) {
 }
 export const bagIcon = `<path d="M-15 0v-22q1-6 9-7c0-7 12-7 12 0q9 1 9 7V0zM-21-4v-14h4v14zm38 0v-14h4v14z"/>
 <path d="M-10-15H10M-10-10H10" stroke="${glass}" stroke-width="2"/>`;
-export function die(face: number, x: number, y: number, k: number) {
+export function die(face: number, x: number, y: number, k: number, inverted = false) {
     const lit = ['', '4', '26', '246', '0268', '02468', '023568'];
     return `<g transform="translate(${x} ${y}) scale(${k})">
-    <rect x="-88" y="-88" width="176" height="176" rx="23" fill="none" stroke="${ink}" stroke-width="10"/>
-    ${repeat(9, (i) => `<circle cx="${((i % 3) - 1) * 51}" cy="${(Math.floor(i / 3) - 1) * 51}" r="16" opacity="${lit[face].includes(String(i)) ? 1 : 0.071}"/>`)}
+    <rect x="-87" y="-81" width="174" height="178" rx="22" fill="${ink}"/>
+    <rect x="-88" y="-88" width="176" height="176" rx="23" fill="${inverted ? ink : '#bdc6aa'}" stroke="${ink}" stroke-width="9"/>
+    <rect x="-79" y="-79" width="158" height="158" rx="17" fill="none" stroke="${inverted ? '#939c85' : ink}" stroke-width="2"/>
+    ${repeat(9, (i) => `<circle cx="${((i % 3) - 1) * 51}" cy="${(Math.floor(i / 3) - 1) * 51}" r="17" fill="${inverted ? '#dddcb7' : ink}" opacity="${lit[face].includes(String(i)) ? 1 : 0.071}"/>`)}
     </g>`;
 }

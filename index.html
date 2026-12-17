@@ -21,8 +21,34 @@
         </g>
         <path fill="#bf4734" stroke="currentColor" stroke-width="2.7" d="M90 4l10 27h29l-23 17 9 28-25-17-25 17 9-28-23-17h29z"/>
       </svg>
-      <h1>GET OUT</h1>
+      <h1 aria-label="Get Out">
+        <svg viewBox="0 0 224 53" role="img" aria-label="Get Out">
+          <g fill="currentColor" transform="translate(7 2) skewX(-7)">
+            <path d="M0 9 9 0h24v12H13v24h9v-7h-5v-9h16v28H8l-8-8zM37 0h30v11H50v7h14v10H50v9h17v11H37zM70 0h33v12H93v36H80V12H70z"/>
+            <path fill-rule="evenodd" d="M111 8l8-8h20l7 7v33l-8 8h-20l-7-7zm13 3v26h9V11z"/>
+            <path d="M150 0h13v36h9V0h12v41l-7 7h-20l-7-7zM187 0h30v12h-9v36h-13V12h-8z"/>
+          </g>
+        </svg>
+      </h1>
     </div>
+    <svg class="mural" viewBox="0 0 228 129" aria-hidden="true">
+      <defs>
+        <pattern id="brick" width="11" height="12" patternUnits="userSpaceOnUse"><path d="M1 0h5v7H1z" fill="#bcb399"/></pattern>
+        <g id="tower" stroke="#171d1b" fill="none" stroke-width="3.3">
+          <path d="M-20 0L-4-79l4-23 4 23L20 0M0-102v-13M-28-75h56l-12 9h-32zM-34-49h68l-14 8h-40z"/>
+          <path d="M-18-1l27-39-13-24L4-75M17-1l-26-39L4-64l-8-11M-16-14h32m9-61v7m-49-7v7" stroke-width="2"/>
+        </g>
+      </defs>
+      <circle cx="129" cy="67" r="63" fill="#c2442d"/>
+      <path fill="#e07048" d="M67 48h120v2H67zm-4 8h132v2H63zm5 10h127v2H68zm-1 10h126v2H67z"/>
+      <path fill="#ccc3a7" d="M1 92h24V76h34v-9h10v11h15V65h27v24h16V54h13V41h5v42h6V37h7v51h25V73h27v19h17v32H1z"/>
+      <path fill="#171d1b" d="M0 125V89l15-4v9h16v-7h19v19h15l11 2 10-7 5-6 15 11V92h11V73h7v-8h19v33h18V87h19v11h26V68h12l10 7v50z"/>
+      <path fill="url(#brick)" d="M5 98h21v13H5zm124-22h11v28h-11zm38 17h10v19h-10zm43-15h10v20h-10z"/>
+      <use href="#tower" transform="translate(56 123) scale(.99)"/>
+      <use href="#tower" transform="translate(184 122) scale(.65)"/>
+      <path d="M-3 16Q13 54 32 56M-3 41Q10 86 24 78m56-22q53 45 87 22M89 82q47 27 74 12m37-16q18 2 32-39m-27 57q21-2 27-39" stroke="#171d1b" stroke-width="2" fill="none"/>
+      <path d="M0 126h228" stroke="#b74632" stroke-width="5"/>
+    </svg>
     <div class="edition"><strong lang="ru">ЭЛЕКТРОНИКА</strong><span lang="ru">ИМ &nbsp;•&nbsp; 01</span></div>
     <div class="bezel">
       <div class="frame">
@@ -42,6 +68,7 @@
       <button data-key="b" id="lcd-back-btn" aria-label="B · Menu e voltar"><span>B</span></button>
       <button data-key="a" id="lcd-action-btn" aria-label="A · Ação e confirmar"><span>A</span></button>
     </div>
+    <div class="stripes" aria-hidden="true"></div>
     <div class="shortcuts">
       <button id="world-map-btn" data-key="map">Mapa</button>
       <button id="world-bag-btn" data-key="bag">Bolsa</button>
