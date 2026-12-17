@@ -7,8 +7,8 @@
 }
 body {
     margin: 0;
-    background: #252c2d;
-    color: #202021;
+    background: #121514;
+    color: #ddd7c3;
     font-family: 'Barlow Condensed', Arial, sans-serif;
     user-select: none;
     -webkit-user-select: none;
@@ -22,8 +22,8 @@ main {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
         env(safe-area-inset-left);
     background:
-        radial-gradient(ellipse at 31% 8%, #6b7372aa, transparent 72%),
-        radial-gradient(ellipse at 50% 48%, #3c4748, #1c2325 98%);
+        radial-gradient(ellipse at 31% 8%, #4549429c, transparent 72%),
+        radial-gradient(ellipse at 50% 48%, #202520, #0a0c0c 98%);
 }
 main:before,
 .finish {
@@ -41,14 +41,14 @@ main:before,
     width: min(94%, 166svh, 1320px);
     aspect-ratio: 1.85;
     border-radius: 4% / 7.5%;
-    background: linear-gradient(161deg, #ff7254 0, #e63b1e 18%, #bd2010 75%, #9d160d);
+    background: linear-gradient(155deg, #484b47 0, #1b1e1e 19%, #0b0c0b 90%);
     box-shadow:
-        inset 0 2px 2px #ffcaba,
-        inset 2px 0 3px #ff6e4e,
-        inset -2px -3px 3px #6e0a01,
-        0 2px #75180d,
-        0 4px #60150f,
-        0 6px 1px #390c06,
+        inset 0 2px 2px #838580,
+        inset 2px 0 4px #484e49,
+        inset -2px -3px 3px #030505,
+        0 2px #2b2c29,
+        0 4px #111311,
+        0 6px 1px #030403,
         0 11px 11px #090501b8,
         0 32px 48px -12px #080504e6,
         2vw 4vw 6vw #080c0e70;
@@ -63,17 +63,18 @@ main:before,
 }
 .face {
     background:
-        linear-gradient(111deg, #fffbef4d 0%, transparent 25%, #ffffff3d 48%, transparent 68%),
-        repeating-linear-gradient(0deg, #fff2 0px, #fff0 1px, #2922160c 2px, #fff1 3px),
-        linear-gradient(160deg, #f4ecdb, #d8d2c1 40%, #e9e3d3 65%, #bdb6a8);
+        linear-gradient(112deg, #d7d7bc0e, transparent 24%, #d9e0de0c 42%, transparent 59%),
+        repeating-linear-gradient(0deg, #f6f4d709 0px, #fff0 1px, #06090822 2px, #fff0 3px),
+        linear-gradient(155deg, #535750, #363a35 38%, #434741 69%, #292c29);
     box-shadow:
-        0 0 0 0.19cqw #7b120b,
-        0 0.16cqw 0.1cqw 0.15cqw #ff6a47,
-        inset 0.12cqw 0.17cqw 0.08cqw #fffdf1,
-        inset -0.18cqw -0.16cqw 0.15cqw #82796b;
+        0 0 0 0.22cqw #080a08,
+        0 0.21cqw 0.07cqw 0.19cqw #63615a,
+        inset 0.09cqw 0.12cqw 0.12cqw #a2a18d,
+        inset -0.16cqw -0.18cqw 0.12cqw #1c1d19,
+        inset 0 0 1.6cqw #0c0e0d66;
 }
 .finish {
-    opacity: 0.21;
+    opacity: 0.34;
     mix-blend-mode: multiply;
 }
 .screws {
@@ -89,11 +90,11 @@ main:before,
     background:
         linear-gradient(#39332d, #231d19) center/70% 14% no-repeat,
         linear-gradient(#221d19, #39342d) center/14% 70% no-repeat,
-        radial-gradient(at 35% 20%, #fff9e7, #968c7e 58%, #605a50 73%);
+        radial-gradient(at 35% 20%, #d5cdbb, #726e62 58%, #332f26 73%);
     box-shadow:
-        0 0 0.13cqw 0.1cqw #40392e,
+        0 0 0.13cqw 0.1cqw #151615,
         inset 0 0.08cqw 0.04cqw #fff,
-        0.12cqw 0.18cqw 0.12cqw #fff9;
+        0.12cqw 0.18cqw 0.12cqw #ffffff30;
 }
 .screws i:nth-child(even) {
     right: 0;
@@ -122,7 +123,7 @@ h1 {
         1000 3.6cqw/0.92 Arial,
         sans-serif;
     white-space: nowrap;
-    transform: skew(-12deg) scaleX(0.93);
+    transform: scaleX(0.94);
     word-spacing: 0.22cqw;
     letter-spacing: -0.26cqw;
     -webkit-text-stroke: 0.13cqw;
@@ -134,21 +135,20 @@ h1 {
 }
 .edition strong {
     display: block;
-    font-size: 2.45cqw;
-    letter-spacing: -0.06cqw;
-    line-height: 1.13;
-    border: 0.2cqw solid;
-    border-radius: 0.65cqw;
-    padding: 0.05cqw 0.57cqw 0.16cqw;
-}
-.edition i {
-    font-style: normal;
-    color: #ba2d1a;
+    font:
+        900 1.53cqw/1.45 Arial,
+        sans-serif;
+    transform: scaleX(0.92);
+    letter-spacing: -0.065cqw;
+    border-block: 0.23cqw solid #b14836;
+    padding: 0.07cqw 0.23cqw;
 }
 .edition span {
-    font-size: 1.16cqw;
-    letter-spacing: 0.2cqw;
-    margin-top: 0.39cqw;
+    font:
+        bold 1.12cqw/1.2 Arial,
+        sans-serif;
+    letter-spacing: 0.21cqw;
+    margin-top: 0.62cqw;
 }
 .bezel {
     left: 20.8%;
@@ -159,7 +159,7 @@ h1 {
     border-radius: 1.75cqw;
     box-shadow:
         0 0 0 0.18cqw #141616,
-        0 0.18cqw 0.11cqw 0.18cqw #fff9,
+        0 0.18cqw 0.11cqw 0.18cqw #ffffff35,
         0 -0.1cqw 0.13cqw 0.17cqw #736c5a,
         inset 0.14cqw 0.19cqw 0.16cqw #49494a,
         inset -0.18cqw -0.19cqw 0.13cqw #070909;
@@ -170,12 +170,12 @@ h1 {
     content: '';
     position: absolute;
     inset: 0.8cqw;
-    border: 0.18cqw solid #ec592d;
+    border: 0.18cqw solid #994337;
     border-radius: 1.02cqw;
 }
 .bezel:after {
     inset: 1.17cqw;
-    border: 0.09cqw solid #cb9a68;
+    border: 0.09cqw solid #8f8977;
     border-radius: 0.69cqw;
 }
 .frame {
@@ -193,7 +193,7 @@ h1 {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(118deg, #d5d8b4, #c1c7a3 58%, #aeb591);
+    background: linear-gradient(118deg, #b4bba8, #9da797 58%, #8c998a);
     box-shadow: 0 0 0 0.14cqw #171914;
     border-radius: 0.15cqw;
     touch-action: none;
@@ -215,7 +215,9 @@ h1 {
     box-shadow:
         inset 0.36cqw 0.6cqw 0.86cqw #22261cc2,
         inset -0.15cqw -0.16cqw 0.36cqw #48513c9c;
-    background: linear-gradient(119deg, #fff2, transparent 34%, transparent 66%, #fffbdf0c 66.2%, transparent 87%);
+    background:
+        radial-gradient(ellipse at center, transparent 54%, #15222026),
+        linear-gradient(119deg, #ffffff12, transparent 34%, transparent 66%, #fffbdf0c 66.2%, transparent 87%);
 }
 [data-hit] {
     cursor: pointer;
@@ -235,11 +237,11 @@ button:focus-visible {
 }
 .dwell,
 .keys {
-    background: linear-gradient(155deg, #978e7f, #cac3b5 45%, #e7e2d3);
+    background: linear-gradient(155deg, #181a19, #343936 45%, #53564d);
     box-shadow:
-        inset 0.18cqw 0.26cqw 0.45cqw #61594977,
-        0 0.16cqw 0.11cqw #fff9,
-        0 -0.12cqw 0.1cqw #60574770;
+        inset 0.18cqw 0.26cqw 0.45cqw #070a09ca,
+        0 0.16cqw 0.11cqw #ffffff35,
+        0 -0.12cqw 0.1cqw #060805b5;
 }
 .dwell {
     width: 16.2cqw;
@@ -339,9 +341,9 @@ button:focus-visible {
     position: relative;
     transform: rotate(34deg);
     border-radius: 50%;
-    background: radial-gradient(ellipse at 48% 58%, #e13522 10%, #c72213 60%, #a91709 75%);
+    background: radial-gradient(ellipse at 48% 58%, #b13e2d 10%, #922518 60%, #711b12 75%);
     box-shadow:
-        inset 0.05cqw 0.18cqw 0.17cqw #ff8a66,
+        inset 0.05cqw 0.18cqw 0.17cqw #d58466,
         inset -0.02cqw -0.19cqw 0.18cqw #980e07,
         0 0.26cqw #8e150b,
         0 0.4cqw 0.17cqw #360500,
@@ -354,8 +356,8 @@ button:focus-visible {
     position: absolute;
     inset: 9%;
     border-radius: 50%;
-    background: linear-gradient(153deg, #b61209, #eb3721 65%, #fe6547);
-    box-shadow: 0 0.1cqw 0.1cqw #ef3d29;
+    background: linear-gradient(153deg, #67160e, #aa3121 65%, #c4533d);
+    box-shadow: 0 0.1cqw 0.1cqw #bf543d;
 }
 .keys button.pressed,
 .keys button:active {
@@ -406,7 +408,7 @@ button:focus-visible {
         0 0.17cqw #171612,
         0 0.17cqw 0.14cqw 0.18cqw #080807,
         0 0.31cqw 0.18cqw 0.18cqw #635f55,
-        0 0.41cqw 0.11cqw 0.2cqw #ffffffcf;
+        0 0.41cqw 0.11cqw 0.2cqw #ffffff45;
 }
 .options button:after,
 .shortcuts button:after {
@@ -434,7 +436,7 @@ button.pressed:before {
     height: 2.23cqw;
     width: 2.23cqw;
     border-radius: 50%;
-    background: linear-gradient(#ff6340, #b71b10);
+    background: linear-gradient(#c55440, #8e221a);
 }
 .options button[aria-pressed='false']:before,
 #full:before {
@@ -452,10 +454,10 @@ button.pressed:before {
     height: 6.9cqw;
     width: 0.82cqw;
     border-radius: 1cqw;
-    background: #151514;
+    background: #0d0f0e;
     box-shadow:
         inset 0.2cqw 0.42cqw 0.12cqw #000,
-        0 0.15cqw 0.05cqw #fffcee,
+        0 0.15cqw 0.05cqw #ffffff52,
         0 -0.1cqw 0.04cqw #635f57;
 }
 #announce {
@@ -502,14 +504,12 @@ button.pressed:before {
         width: 25%;
     }
     .edition strong {
-        font-size: 4.4cqw;
-        border-width: 0.37cqw;
-        border-radius: 1.1cqw;
-        padding: 0 1cqw 0.25cqw;
+        font-size: 2.75cqw;
+        border-width: 0.45cqw;
     }
     .edition span {
-        font-size: 2.24cqw;
-        letter-spacing: 0.39cqw;
+        font-size: 2.2cqw;
+        letter-spacing: 0.4cqw;
     }
     .bezel {
         left: 3.8%;

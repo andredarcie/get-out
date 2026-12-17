@@ -1,9 +1,8 @@
 import { Game, rollDuration } from '../Game';
 import { STAGE_COLS, STAGE_ROWS, WORLD_SECTORS, WORLD_COLS } from './WorldMap';
 import { print, repeat } from './Print';
-import { ink, digits, explorer, prop, bagIcon, die } from './Segments';
+import { ink, glass, digits, explorer, prop, bagIcon, die } from './Segments';
 
-const glass = '#c8ceaa';
 const text = (x: number, y: number, s: string, size = 30, anchor = 'middle', fill = ink, max = 760) => {
     const label = s.toUpperCase();
     const width = label.length * size * 0.62;
@@ -87,11 +86,6 @@ export class LcdRenderer {
             (exits.e ? marker(771, 370, 90) : '') +
             (exits.w ? marker(29, 370, -90) : '') +
             (exits.s ? marker(473, 486, 180) : '');
-        const birds = repeat(
-            3,
-            (i) =>
-                `<path transform="translate(${(g.sector.landmark === 'ferris' ? 222 : 513) + i * 27} ${107 - (i % 2) * 12})" fill="none" stroke="${ink}" stroke-width="3" d="${(tick + i) % 2 ? 'M-12-5Q-4-5 0 2Q5-6 12-6' : 'M-12 0Q-4-4 0 0Q6-4 12 0'}"/>`,
-        );
         const direction = g.sector.y ? '↑' : g.sector.x < 2 ? '→' : '←';
         const hint =
             g.message ||
@@ -102,7 +96,7 @@ export class LcdRenderer {
                   : g.sector.kind === 'border'
                     ? 'Vá até a cancela'
                     : 'Fronteira / C1 ' + direction);
-        return `<use href="#active" filter="url(#shade)"/><g id="active">${birds}${cells}${arrows}</g>
+        return `<use href="#active" filter="url(#shade)"/><g id="active">${cells}${arrows}</g>
         ${repeat(15, (i) => hitBox('cell' + i, xAt(i % 5) - 72, yAt(Math.floor(i / 5)) - 75, 144, 81))}
         ${hitBox('n', 346, 77, 110, 120)}${hitBox('e', 760, 311, 40, 126)}${hitBox('w', 0, 311, 40, 126)}${hitBox('s', 442, 465, 62, 40)}
         ${line(505)}

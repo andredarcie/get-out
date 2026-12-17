@@ -196,3 +196,8 @@ Base conferida. Preservar os 20 setores, o mapa 5×4 e a grade local 5×3. Dmytr
 - Visor SVG com impressão por setor, silhuetas segmentadas, dados sincronizados, botões reais no DOM e atalhos. A camada decorativa da moldura deixou de interceptar os toques. Separados B e alto-falante na vertical, jogador e alerta em células contíguas.
 - Cliente da skill executado na estação e nos Correios, inclusive rolagem. TypeScript estrito, Parcel e teste de ponta a ponta passaram. Tanto o build servido quanto o arquivo HTML offline passaram. Busca em largura alcançou 20/20 setores. Capturas de 320×568, 390×844, 844×390, 768×1024 e 1366×768 em test-artifacts/lcd.
 - Para a próxima rodada, testar também num aparelho físico e avaliar o equilíbrio entre o caminho direto e os desvios. Os simuladores antigos de quatro personagens não são testes da partida atual.
+
+## 2026-12-17 — Direção de arte soviética
+Pedido: recuperar a atmosfera sombria da cidade mantendo o portátil solo.
+- Paleta grafite e vermelho oxidado, emblema e inscrição em cirílico, LCD cinza-esverdeado e Dmytro encapuzado. Céu industrial, estação desativada, neblina, arame e concreto nos setores. Sem alterações nas regras.
+- Conferidos o cliente da skill, o build Parcel, o TypeScript estrito e o HTML offline. Testes e2e e screenshot-check passaram nos 20 setores e em cinco dimensões. Próxima verificação sugerida em um telefone físico.
