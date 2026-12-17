@@ -10,6 +10,13 @@ export class GameState {
     private _exploredLocationIds: Set<string> = new Set();
     private _traversedMapNodeIds: Set<string> = new Set(['camp']);
     private _traversedMapEdgeIds: Set<string> = new Set();
+    private _lootedCacheIds: Set<string> = new Set();
+    private _playerCol: number = 2;
+    private _playerRow: number = 1;
+    private _prevCol: number = 2;
+    private _prevRow: number = 2;
+    private _playerFacing: 'left' | 'right' = 'right';
+    private _stepsTaken: number = 0;
     private _gameOverMessage: string = '';
     private _pendingExplorationVictory: boolean = false;
     private _isVictoryEnding: boolean = false;
@@ -26,6 +33,37 @@ export class GameState {
     get exploredLocationsCount(): number { return this._exploredLocationIds.size; }
     get pendingExplorationVictory(): boolean { return this._pendingExplorationVictory; }
     get isVictoryEnding(): boolean { return this._isVictoryEnding; }
+    get playerCol(): number { return this._playerCol; }
+    get playerRow(): number { return this._playerRow; }
+    get prevCol(): number { return this._prevCol; }
+    get prevRow(): number { return this._prevRow; }
+    get playerFacing(): 'left' | 'right' { return this._playerFacing; }
+    get stepsTaken(): number { return this._stepsTaken; }
+    get visitedSectorsCount(): number { return this._traversedMapNodeIds.size; }
+
+    setPlayerPosition(col: number, row: number, facing?: 'left' | 'right', trackPrevious = true): void {
+        if (trackPrevious && (col !== this._playerCol || row !== this._playerRow)) {
+            this._prevCol = this._playerCol;
+            this._prevRow = this._playerRow;
+            this._stepsTaken++;
+        } else if (!trackPrevious) {
+            this._prevCol = col;
+            this._prevRow = row;
+        }
+        this._playerCol = col;
+        this._playerRow = row;
+        if (facing) {
+            this._playerFacing = facing;
+        }
+    }
+
+    hasLootedCache(cacheId: string): boolean {
+        return this._lootedCacheIds.has(cacheId);
+    }
+
+    markCacheLooted(cacheId: string): void {
+        this._lootedCacheIds.add(cacheId);
+    }
 
     setCurrentMapNode(nodeId: string): void {
         this._currentMapNodeId = nodeId;

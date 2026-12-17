@@ -36,7 +36,7 @@ export class RipManager {
     start(): void {
         const character = this._game.characterManager.getFirstCharacterDeadAndNotBuried();
         if (!character) {
-            this._game.stateManager.goToState(GameStates.LOG);
+            this._game.stateManager.goToState(GameStates.WORLD);
             return;
         }
 
@@ -69,6 +69,6 @@ export class RipManager {
             return;
         }
 
-        this._game.stateManager.goToState(GameStates.LOG);
+        this._game.stateManager.goToState(GameStates.WORLD);
     }
 }

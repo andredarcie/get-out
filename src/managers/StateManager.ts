@@ -21,6 +21,10 @@ export class StateManager {
                 pages.show(pages.intro);
                 this._game.introManager.start();
             break;
+            case GameStates.WORLD:
+                pages.show(pages.world);
+                this._game.worldManager.start();
+            break;
             case GameStates.EVENT:
                 pages.show(pages.event);
                 this._game.eventManager.start();
@@ -57,6 +61,10 @@ export class StateManager {
 
     public goToState(state: GameStates): void {
         if (this.currentState == GameStates.GAME_OVER) return;
+
+        if (state !== GameStates.WORLD) {
+            this._game.worldManager?.stop();
+        }
 
         if (state !== GameStates.MAP && state !== GameStates.LOG) {
             this._game.audioManager.stopWalkSound();

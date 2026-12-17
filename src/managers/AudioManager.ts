@@ -326,6 +326,29 @@ export class AudioManager {
         this.buzzer(880, 0.070, 0.060, 0.195);
     }
 
+    // ─── LCD Handheld feedback ────────────────────────────────────────────
+    // Crisp piezo ticks inspired by Elektronika IM / Game & Watch handhelds
+
+    public playLcdStepSound(): void {
+        this.relayClick(0.045);
+        this.buzzer(520, 0.018, 0.032, 0.004);
+    }
+
+    public playLcdBlockedSound(): void {
+        this.buzzer(165, 0.045, 0.042);
+    }
+
+    public playLcdSectorSound(): void {
+        this.buzzer(440, 0.030, 0.040, 0.000);
+        this.buzzer(660, 0.040, 0.042, 0.038);
+    }
+
+    public playLcdInteractSound(): void {
+        this.relayClick(0.06);
+        this.buzzer(880, 0.035, 0.055, 0.008);
+        this.buzzer(1100, 0.045, 0.050, 0.050);
+    }
+
     // ─── Rain / Geiger (no-ops) ───────────────────────────────────────────
 
     public playRainSound(): void {}

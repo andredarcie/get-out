@@ -35,7 +35,7 @@ export class BagManager {
 
     private onClickBagClose() {
         this._game.audioManager.playButtonSound();
-        this._game.stateManager.goToState(GameStates.LOG);
+        this._game.stateManager.goToState(GameStates.WORLD);
     }
 
     private onClickThrowAway() {

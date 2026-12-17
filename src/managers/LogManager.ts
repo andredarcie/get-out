@@ -66,7 +66,7 @@ export class LogManager {
     }
 
     private updateWalkButton(): void {
-        this._walkBtn.innerHTML = this._game.loc.l('walk-one-hour');
+        this._walkBtn.innerHTML = 'Voltar';
         this._walkBtn.disabled = false;
     }
 
@@ -119,7 +119,7 @@ export class LogManager {
 
     onClickWalkBtn(): void {
         this._game.audioManager.playButtonSound();
-        this._game.stateManager.goToState(GameStates.MAP);
+        this._game.stateManager.goToState(GameStates.WORLD);
     }
 
     public travelToSelectedLocation(): void {
@@ -152,9 +152,9 @@ export class LogManager {
         const total = this._game.mapManager.totalSteps;
         const pct = total > 0 ? (depth / total) * 100 : 0;
 
-        this._journeyNum.textContent = `Etapa ${depth}/${total}`;
+        this._journeyNum.textContent = `Setores ${depth}/${total}`;
         this._journeyNum.className = 'journey-num';
-        this._journeyUnit.textContent = this.getActName(depth);
+        this._journeyUnit.textContent = this._game.worldManager.getCurrentSector().name;
         this._journeyFill.style.width = pct + '%';
         this._journeyMarker.style.left = pct + '%';
         this._journeyMarker.className = 'journey-marker';

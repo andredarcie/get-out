@@ -66,8 +66,8 @@ export class EventManager {
         }
 
         if (!this._currentEvent) {
-            // Sem evento na fila — nada a mostrar aqui.
-            this._game.stateManager.goToState(GameStates.LOG);
+            // Sem evento na fila — volta ao mundo.
+            this._game.stateManager.goToState(GameStates.WORLD);
             return;
         }
 
@@ -171,7 +171,7 @@ export class EventManager {
             return GameStates.RIP;
         }
 
-        return GameStates.LOG;
+        return GameStates.WORLD;
     }
 
     get currentEvent(): Event {

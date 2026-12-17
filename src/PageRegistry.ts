@@ -1,5 +1,6 @@
 export class PageRegistry {
     public readonly intro: HTMLElement;
+    public readonly world: HTMLElement;
     public readonly log: HTMLElement;
     public readonly event: HTMLElement;
     public readonly skillCheck: HTMLElement;
@@ -11,6 +12,7 @@ export class PageRegistry {
 
     constructor() {
         this.intro    = document.getElementById("intro-page")!;
+        this.world    = document.getElementById("world-page")!;
         this.log      = document.getElementById("log-page")!;
         this.event    = document.getElementById("event-page")!;
         this.skillCheck  = document.getElementById("skill-check-page")!;
@@ -30,7 +32,7 @@ export class PageRegistry {
     }
 
     hideAll(): void {
-        [this.intro, this.log, this.event, this.skillCheck, this.gameOver,
+        [this.intro, this.world, this.log, this.event, this.skillCheck, this.gameOver,
          this.bag, this.rip, this.itemPicker, this.map]
             .forEach(p => this.hide(p));
     }

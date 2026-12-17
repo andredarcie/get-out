@@ -16,6 +16,7 @@ window.__game = game;
 const getVisiblePageId = (): string | null => {
     const pages: Array<[string, HTMLElement]> = [
         ['intro', game.pages.intro],
+        ['world', game.pages.world],
         ['log', game.pages.log],
         ['event', game.pages.event],
         ['skillCheck', game.pages.skillCheck],
@@ -61,6 +62,9 @@ window.render_game_to_text = (): string => {
             currentHour: game.state.clock.currentHour,
             anteMeridiem: game.state.clock.anteMeridiem,
             currentMapNodeId: game.state.currentMapNodeId,
+            playerCol: game.state.playerCol,
+            playerRow: game.state.playerRow,
+            visitedSectorsCount: game.state.visitedSectorsCount,
             exploredLocationsCount: game.state.exploredLocationsCount,
             pendingExplorationVictory: game.state.pendingExplorationVictory,
             isVictoryEnding: game.state.isVictoryEnding,

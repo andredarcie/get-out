@@ -17,8 +17,8 @@ export class IntroManager {
 
     private onClickStart(): void {
         this._game.audioManager.playButtonSound();
-        this._game.log.addTempLog('Dia 1. Partimos.', LogType.Result);
-        this._game.log.addTempLog('Oito etapas. Juntos.', LogType.Result);
-        this._game.stateManager.goToState(GameStates.LOG);
+        this._game.log.addTempLog('Dia 1. Partimos da Estação.', LogType.Result);
+        this._game.log.addTempLog('A fronteira fica ao norte.', LogType.Result);
+        this._game.stateManager.goToState(GameStates.WORLD);
     }
 }

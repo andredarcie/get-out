@@ -10,6 +10,7 @@ import { CharacterManager } from './managers/CharacterManager';
 import { Language, LocalizationManager } from './managers/LocalizationManager';
 import { IntroManager } from './managers/IntroManager';
 import { MapManager } from './managers/MapManager';
+import { WorldManager } from './managers/WorldManager';
 import { SkillCheckManager } from './managers/SkillCheckManager';
 import { ItemPickerManager } from './managers/ItemPickerManager';
 import { AudioManager } from './managers/AudioManager';
@@ -34,6 +35,7 @@ export class Game {
     public loc: LocalizationManager;
     public introManager: IntroManager;
     public mapManager: MapManager;
+    public worldManager: WorldManager;
     public audioManager: AudioManager;
 
     private constructor() {
@@ -59,6 +61,7 @@ export class Game {
         this.skillCheckManager = new SkillCheckManager();
         this.ripManager = new RipManager();
         this.mapManager = new MapManager();
+        this.worldManager = new WorldManager();
         this.logManager = new LogManager();
         this.stateManager = new StateManager();
         this.itemPickerManager = new ItemPickerManager();

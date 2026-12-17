@@ -98,7 +98,7 @@ export class SkillCheckManager {
 
         const nextState = this._game.eventManager.resolveNextState();
 
-        if (nextState === GameStates.LOG
+        if ((nextState === GameStates.WORLD || nextState === GameStates.LOG)
             && this._game.state.skillCheckResult == SkillCheckResults.Success
             && this._currentChoice.skillCheckFields.canGiveItems) {
             this._game.stateManager.goToState(GameStates.ITEM_PICKER);

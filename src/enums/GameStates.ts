@@ -1,5 +1,6 @@
 export enum GameStates {
     INTRO,
+    WORLD,
     EVENT,
     SKILLCHECK,
     GAME_OVER,
