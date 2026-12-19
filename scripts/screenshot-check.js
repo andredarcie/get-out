@@ -32,9 +32,9 @@ fs.mkdirSync(dir, { recursive: true });
                         explored: new Set(g.explored),
                         boards: new Map(),
                     });
-                    next.board.enemies = [];
+
                     next.press(dir);
-                    // Ignore random encounters when checking geometric connectivity.
+
                     next.page = 'world';
                     if (next.sanity > 0) q.push(next);
                 }
@@ -59,7 +59,8 @@ fs.mkdirSync(dir, { recursive: true });
         await p.evaluate(() => {
             const game = window.__game;
             for (const [id, state] of window.sectors) {
-                Object.assign(game, state, { page: 'event', cursor: 0 });
+                Object.assign(game, state, state.board.site, { page: 'world', cursor: 0 });
+                game.press('a');
                 window.advanceTime(0);
                 const text = document.querySelectorAll('#electrodes text');
                 const screen = document.querySelector('#lcd-screen').getBoundingClientRect();

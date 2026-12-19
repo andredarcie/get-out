@@ -15,24 +15,6 @@ function draw() {
     renderer.render();
     announce.textContent = root.getAttribute('aria-label');
 }
-function advance(ms: number) {
-    const previous = game.dieFace;
-    const rolling = game.remaining > 0;
-    game.advanceTime(ms);
-    if (rolling && (previous !== game.dieFace || !game.remaining)) renderer.render();
-    if (rolling && !game.remaining) {
-        announce.textContent = 'Dado ' + game.roll + '. ' + root.getAttribute('aria-label');
-        audio.result(game);
-    }
-}
-let last = performance.now();
-function update() {
-    const now = performance.now();
-    advance(now - last);
-    last = now;
-}
-setInterval(update, 30);
-
 type Input = Control | 'sound' | 'full';
 function press(key: Input) {
     const button = document.querySelector('[data-key="' + key + '"]');
@@ -51,21 +33,16 @@ function press(key: Input) {
         audio.start(game)?.click();
         return;
     }
-    const { page, steps, sector, status, sanity } = game;
-    if (game.remaining) return;
-    const alerted = game.board.enemies.some(e => e.alerted);
+    const { page, steps, sector, sanity } = game;
     game.press(key);
-    if (game.remaining) last = performance.now();
     draw();
     const mixer = audio.start(game);
     if (!mixer) return;
     if (game.page === 'gameOver') return mixer.cue(game.victory ? 'win' : 'loss');
-    if (game.remaining) return mixer.dice();
     if (steps !== game.steps && page === 'world') mixer.step();
-    if (game.page === 'combat' || (!alerted && game.board.enemies.some(e => e.alerted))) mixer.cue('alert');
-    else if (game.sector !== sector && page === 'world') mixer.cue('sector');
-    else if (steps !== game.steps && game.message.startsWith('Recolhido')) mixer.cue('found');
-    else if (page === 'item' && (sanity < game.sanity || (status && !game.status))) mixer.cue('found');
+    if (game.sector !== sector && page === 'world') mixer.cue('sector');
+    else if (game.sanity > sanity) mixer.cue('found');
+    else if (game.sanity < sanity) mixer.cue('doubt');
     else if (page !== game.page && (game.page === 'dialogue' || game.page === 'event')) mixer.cue('talk');
     else if (page !== game.page && (game.page === 'map' || game.page === 'log')) mixer.cue('paper');
     else if (page !== game.page && game.page === 'bag') mixer.cue('bag');
@@ -143,23 +120,19 @@ function snapshot() {
             isVictoryEnding: game.victory,
         },
         characters: [
-            { name: 'Dmytro', sanity: game.sanity, afflictions: game.status?.name || '', isDead: !game.sanity },
+            { name: 'Dmytro', sanity: game.sanity, stopped: game.page === 'gameOver' && !game.victory },
         ],
         exits: game.sector.exits,
         objects: game.objects,
         near: game.target?.label,
         actions: game.actions,
-        crossings: game.page === 'event' && game.sector.kind === 'border' ? game.crossings : undefined,
         cursor: game.cursor,
-        bagItems: game.bag.map((item) => item.name + item.showAmount()),
-        enemies: game.board.enemies,
+        bagItems: game.bag.map(item => item.name),
         npc: game.board.npc && { name: game.board.npc.name, col: game.board.npc.col, row: game.board.npc.row },
-        loot: game.board.loot.map(({ col, row, item }) => ({ col, row, item: item.name })),
+        loot: game.loot.map(({ col, row, item }) => ({ col, row, item: item.name })),
         site: { ...game.board.site, risk: game.risk },
-        dice:
-            game.page === 'skillCheck'
-                ? { minimum: game.threshold, face: game.dieFace, remaining: game.remaining, result: game.roll }
-                : null,
+        reflection: game.response,
+        effect: game.effect,
         display: root.getAttribute('aria-label'),
         muted: audio.muted,
         controls: 'Setas: mover ou escolher. Enter: A. Esc: B. M: mapa. B: bolsa. L: diário. F: tela. V: som.',
@@ -168,10 +141,6 @@ function snapshot() {
 Object.assign(window, {
     __game: game,
     render_game_to_text: snapshot,
-    advanceTime: (ms: number) => {
-        if (Number.isFinite(ms) && ms >= 0) advance(ms);
-        last = performance.now();
-        renderer.render();
-    },
+    advanceTime: () => draw(),
 });
 draw();

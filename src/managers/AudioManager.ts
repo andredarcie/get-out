@@ -47,11 +47,6 @@ export class AudioManager {
         }
     }
 
-    result(game: Game) {
-        if (this.muted || document.hidden) return;
-        this.mixer?.scene(game);
-        this.mixer?.result(game.rollSucceeded);
-    }
 }
 
 class Mixer {
@@ -66,7 +61,7 @@ class Mixer {
     private pause?: number;
     private next = 0;
     private tick = 0;
-    private danger = false;
+    private uneasy = false;
     private border = false;
     private ended = false;
     private foot = 1;
@@ -118,13 +113,12 @@ class Mixer {
     }
 
     scene(game: Game) {
-        this.danger = game.page === 'combat' || (game.page === 'skillCheck' && game.test === 'fight')
-            || game.board.enemies.some(e => e.alerted) || game.sanity <= 30;
+        this.uneasy = game.sanity <= 30;
         this.border = game.sector.kind === 'border';
         const ended = game.page === 'gameOver';
         if (this.ended && !ended) this.tick = this.next = 0;
         this.ended = ended;
-        const level = ended ? 0 : game.page === 'dialogue' || game.remaining ? .42 : 1;
+        const level = ended ? 0 : game.page === 'dialogue' || game.page === 'event' ? .42 : 1;
         this.score.gain.setTargetAtTime(level, this.ctx.currentTime, ended ? .15 : .32);
         this.schedule();
     }
@@ -153,12 +147,12 @@ class Mixer {
         }
         if (pos % 2 === 0) this.rustle(t, 2.8, 340 + Math.random() * 350, .046, .6, Math.sin(index), true);
         const note = melody[pos];
-        if (note && (!this.danger || pos % 4 === 0)) {
+        if (note && (!this.uneasy || pos % 4 === 0)) {
             this.piano(t, note, .083, true);
             if (this.border || (index % 128 >= 64 && pos === 0))
                 this.piano(t + beat * .75, note + 12, .029, true);
         }
-        if (this.danger || (this.border && pos % 2 === 0)) {
+        if (this.uneasy || (this.border && pos % 2 === 0)) {
             this.tone(t, 118, .43, .14, .01, 0, 'sine', true, 46);
             this.tone(t + .29, hz(chord[0] + 12), .27, .057, .025, -.2, this.strings, true);
         }
@@ -226,31 +220,7 @@ class Mixer {
         this.rustle(t + .042, .32, 3300 * pitch, .095, .039, pan);
     }
 
-    dice() {
-        const t = this.ctx.currentTime;
-        const hits = [0, .05, .107, .17, .245, .33, .43, .55, .7, .89, .97];
-        hits.forEach((delay, i) => {
-            const pitch = 540 + Math.random() * 420;
-            const pan = -.54 + i * .095;
-            const strength = 1 - delay * .52;
-            this.tone(t + delay, pitch, .085, .12 * strength, .001, pan, this.keys);
-            this.tone(t + delay, pitch * .38, .105, .09 * strength, .002, pan);
-            this.rustle(t + delay, .067, 2900, .19 * strength, .002, pan);
-        });
-    }
-
-    result(success: boolean) {
-        const t = this.ctx.currentTime;
-        if (success) {
-            this.piano(t, 69, .12);
-            this.piano(t + .115, 76, .09);
-        } else {
-            this.tone(t, 180, 1.1, .15, .009, 0, this.strings, false, 63);
-            this.rustle(t, .7, 410, .25);
-        }
-    }
-
-    cue(name: 'win' | 'loss' | 'alert' | 'blocked' | 'paper' | 'bag' | 'sector' | 'found' | 'talk') {
+    cue(name: 'win' | 'loss' | 'doubt' | 'blocked' | 'paper' | 'bag' | 'sector' | 'found' | 'talk') {
         const t = this.ctx.currentTime;
         switch (name) {
             case 'win':
@@ -258,10 +228,9 @@ class Mixer {
                 (name === 'win' ? [50, 57, 62, 64, 66, 69, 74] : [50, 45, 41, 38])
                     .forEach((n, i) => this.piano(t + i * (name === 'win' ? .31 : .58), n, .13));
                 break;
-            case 'alert':
-                this.tone(t, 96, 1.6, .17, .014, 0, this.strings, false, 47);
-                this.tone(t, 415, .8, .061, .08, -.25, this.strings, false, 440);
-                this.rustle(t, .52, 1900, .143);
+            case 'doubt':
+                this.piano(t, 57, .078);
+                this.piano(t + .29, 53, .065);
                 break;
             case 'blocked':
                 this.tone(t, 138, .155, .135, .004, 0, 'triangle', false, 84);

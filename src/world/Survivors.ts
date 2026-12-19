@@ -1,107 +1,52 @@
 import type { Cell } from './Tactics';
+import type { Choice } from './Reflections';
 
-type Reply = { label: string; text: string; outcome?: 'gift' | 'rob' | 'fight' };
 export type Survivor = Cell & {
     name: string;
     portrait: 'scarf' | 'cap' | 'hood' | 'glasses';
     greeting: string;
-    replies: Reply[];
-    gift?: string;
+    replies: Choice[];
 };
 
 export const survivors: Partial<Record<string, Survivor>> = {
     camp: {
-        col: 7,
-        row: 4,
-        name: 'Iryna',
-        portrait: 'scarf',
-        greeting: 'Esperei o trem a noite inteira. Quando o sol saiu, os trilhos já estavam vazios.',
-        gift: 'Provisões',
+        col: 7, row: 4, name: 'Iryna', portrait: 'scarf',
+        greeting: 'Há três dias venho esperar o trem. Hoje vim só para ver se alguém mais viria. E você?',
         replies: [
-            {
-                label: 'Ouvir Iryna',
-                text: 'Meu irmão não voltou. Leve estas provisões. Vai precisar delas se esperar a ronda na fronteira.',
-                outcome: 'gift',
-            },
-            {
-                label: 'Perguntar por abrigo',
-                text: 'O Palácio em F3 ainda tem paredes de pé. Lá e na piscina em D5 tem corda pra cruzar o gelo.',
-            },
+            { label: 'Também queria ver alguém.', text: 'Então valeu a pena sair de casa. Quando chegar lá, Dmytro, dê bom dia a alguém por mim.', delta: 14, homecoming: 'Cruzei. Por Iryna, digo bom dia a alguém.' },
+            { label: 'Vim me despedir da estação.', text: 'Eu ensaiei essa despedida tantas vezes. Agora que você disse, ouvi o último trem partir.', delta: -6 },
         ],
     },
     b2: {
-        col: 1,
-        row: 4,
-        name: 'Maksym',
-        portrait: 'cap',
-        greeting: 'Eu entregava cartas nesta rua. Agora bato nas portas e torço para ninguém responder.',
-        gift: 'Cantil',
+        col: 1, row: 4, name: 'Maksym', portrait: 'cap',
+        greeting: 'Minha filha escreveu do outro lado. Diz que já chama uma rua de “minha rua”. Será que esqueceu a nossa?',
         replies: [
-            {
-                label: 'Perguntar pela família',
-                text: 'Minha filha partiu ontem. Se chegar à outra margem, procure por ela. Leve água.',
-                outcome: 'gift',
-            },
-            {
-                label: 'Pedir uma rota',
-                text: 'Siga para o norte. Na cancela, espere a ronda passar antes de cruzar.',
-            },
+            { label: 'Talvez a nossa já não exista.', text: 'Ontem escrevi o endereço antigo num envelope. Não consegui lembrar o número da casa.', delta: -9 },
+            { label: 'Dá para ter duas ruas.', text: 'Então vou pedir que ela me desenhe a nova. Quero saber por onde ela volta para casa.', delta: 12, homecoming: 'Desenho minha rua nova para Maksym.' },
         ],
     },
     c2: {
-        col: 7,
-        row: 4,
-        name: 'Larysa',
-        portrait: 'glasses',
-        greeting: 'Deixei a porta aberta para quem precisasse se abrigar. Faz dias que ninguém entra.',
-        gift: 'Cobertor',
+        col: 7, row: 4, name: 'Larysa', portrait: 'glasses',
+        greeting: 'Toda manhã abro as janelas dos quartos vazios. Quem vou ser quando não houver mais esta casa?',
         replies: [
-            {
-                label: 'Conversar sobre a casa',
-                text: 'As janelas quebraram na primeira noite. O que sobrou eu coloquei aqui para viagem.',
-                outcome: 'gift',
-            },
-            {
-                label: 'Perguntar sobre comida',
-                text: 'Acabou ontem. Vi gente carregando latas perto do posto da margem.',
-            },
+            { label: 'Quem ensinou os filhos a partir.', text: 'Meu filho aprendeu a andar aqui. Acho que posso aprender a ir embora também.', delta: 13, homecoming: 'Como Larysa, abro as janelas de manhã.' },
+            { label: 'Também só me reconheço aqui.', text: 'Passei anos querendo silêncio. Agora deixo a porta bater para ouvir alguma coisa.', delta: -7 },
         ],
     },
     f1: {
-        col: 2,
-        row: 4,
-        name: 'Pavlo',
-        portrait: 'hood',
-        greeting: 'A passarela está caindo. Eu posso mostrar outro caminho. O que você tem na bolsa?',
+        col: 2, row: 4, name: 'Pavlo', portrait: 'hood',
+        greeting: 'Daqui eu vejo as luzes da margem norte. E se eu atravessar e continuar sentindo este vazio?',
         replies: [
-            {
-                label: 'Pedir que mostre o caminho',
-                text: 'Ele olha para os seus suprimentos e avança para arrancá-los da bolsa.',
-                outcome: 'rob',
-            },
-            {
-                label: 'Perguntar do que precisa',
-                text: 'Comida. Pra minha mãe. Tem dois dias que a gente só bebe água.',
-            },
+            { label: 'Tenho medo de levar a cidade comigo.', text: 'Fecho os olhos e percorro todas as ruas. Até no escuro sei onde faltam as casas.', delta: -10 },
+            { label: 'Talvez a gente possa começar devagar.', text: 'Devagar eu consigo. Amanhã quero descobrir de que janela vem aquela música.', delta: 15, homecoming: 'Achei a janela de onde vem a música.' },
         ],
     },
     g1: {
-        col: 7,
-        row: 4,
-        name: 'Taras',
-        portrait: 'cap',
-        greeting: 'Saí do abrigo quando o teto cedeu. Agora durmo no carro e acordo com qualquer passo.',
+        col: 7, row: 4, name: 'Taras', portrait: 'cap',
+        greeting: 'Prometi ao meu irmão que voltaria. Se eu gostar de morar lá, o que faço com a promessa?',
         replies: [
-            {
-                label: 'Perguntar se pode passar',
-                text: 'Ele endireita o corpo e bloqueia a passagem. Pede que você entregue um suprimento.',
-                outcome: 'rob',
-            },
-            {
-                label: 'Perguntar o que há no carro',
-                text: 'Ele aperta a chave na mão. “Já falei para ficar longe.” E parte para cima de você.',
-                outcome: 'fight',
-            },
+            { label: 'Conte a ele o que encontrar.', text: 'Vou começar uma carta hoje. Faz tempo que não escrevo nada no futuro.', delta: 11, homecoming: 'Escrevo a Taras. Aqui já tenho vizinhos.' },
+            { label: 'Talvez a gente devesse ficar.', text: 'Já pensei nisso. Mas quantos anos da nossa vida cabem numa sala de espera?', delta: -8 },
         ],
     },
 };

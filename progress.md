@@ -233,3 +233,26 @@ Pedido: recuperar a atmosfera sombria da cidade mantendo o portátil solo.
 - Trilha original em ré menor a 68 bpm, sintetizada em estéreo com Web Audio. A mixagem reage a perigo, fronteira, diálogos, rolagens e finais.
 - Passos alternados, coleta, alerta, papel, bolsa, dado e sinais de resultado. Som e V salvam a preferência localmente.
 - O teste scripts/audio-check.js mede a saída do compressor no navegador, verifica a suspensão e testa a preferência após recarregar.
+
+## 2026-12-19 — Acabamento do portátil
+- Adicionei desgaste de tinta no logotipo, nas ilustrações e nas legendas. A e B ficam sobre a parte plana da carcaça e permanecem fixos ao apertar os botões.
+- Parafusos com encaixe e ranhuras metálicas. O visor tem moldura interna, sombra sobre o LCD, trama e reflexo sobre o vidro.
+- Build, cliente Playwright, jornada e teste dos 54 setores em cinco tamanhos passaram. Capturas em test-artifacts/lcd.
+
+## 2026-12-19 — Botões físicos
+- A e B côncavos com encaixe fixo, direcional inclinável, ranhuras nos atalhos e acabamento arredondado em Som e Tela.
+- Conferi pressão, retorno e estabilidade das legendas em 1366 e 390 px. Passaram a build, o cliente Playwright, a jornada e os testes dos 54 setores e cinco tamanhos de tela.
+
+## 2026-12-19 — LCD segmentado
+- Fundo impresso claro, relógio com segmentos inativos e silhueta original de Dmytro com duas poses. As casas livres mostram a silhueta apagada, sem alterar os controles.
+- Conferi 54 setores, cinco tamanhos, TypeScript, build e cliente Playwright. A jornada excedeu o tempo em paralelo e passou duas vezes isoladamente. Ajustei a distância entre o risco e as mensagens compridas.
+
+## 2026-12-19 — Revisão dos sprites
+- Silhuetas e poses para os cinco sobreviventes, os quatro adversários e os finais de Dmytro. Ajustei também os retratos, os objetos de rua, a mochila e os dados.
+- Os 11 marcos compartilham os símbolos do mapa. Cada um dos 16 itens tem um desenho próprio e inverte o contraste na seleção da bolsa.
+- TypeScript estrito, build, cliente da skill, jornada, bolsa por toque e teste dos 54 setores em cinco tamanhos passaram. Prancha de conferência em test-artifacts/sprites.png.
+
+## Jornada psicológica
+- Dmytro quer acreditar que pode recomeçar além da fronteira. A jornada usa somente sanidade, com 65 iniciais, custo de seis ao conhecer um setor e mínimo de 40 na travessia. A zero ele decide parar por hoje.
+- 53 locais, cinco conversas e 12 objetos com duas interpretações cada. A bolsa preserva lembranças e o diário anota decisões. A trilha acompanha o estado de Dmytro.
+- Passaram o TypeScript estrito, a build, o cliente da skill, a jornada por toque, o teste de todas as escolhas e limites, o teste de áudio e a inspeção dos 54 setores em cinco tamanhos. A cópia independente em test-artifacts/story/Get-Out.html também passou na jornada.

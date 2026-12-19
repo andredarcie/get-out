@@ -26,7 +26,7 @@ export function digits(value: string, x: number, y: number, scale = 1) {
                         : pieces
                               .map(
                                   (p, i) =>
-                                      `<path opacity="${d !== ' ' && lcd[+d]?.includes('abcdefg'[i]) ? 1 : 0.072}" d="${p}"/>`,
+                                      `<path opacity="${d !== ' ' && lcd[+d]?.includes('abcdefg'[i]) ? 1 : 0.12}" d="${p}"/>`,
                               )
                               .join('')
                 }</g>`;
@@ -38,28 +38,35 @@ export function digits(value: string, x: number, y: number, scale = 1) {
     );
 }
 
+const stride = [
+    'M-8 5L1 8l-11 11-12-4-2-6 5-1 7 4zM2 6l8-2 5 14 6 2v4H10z',
+    'M-6 6l8 1-5 15h-11v-4l6-2zM2 5l7-1 9 6-4 9-5-2 2-5-9 1z',
+];
+
+// Two etched walking poses share a knit cap, a trailing scarf and a field pack.
+export function walker(step: number) {
+    return `<path d="M-5-17q1-10 11-9 9 0 10 9h4v4H-6z
+        M-2-11h17l3 4-4 1-2 4H2z
+        M-5-7l-9-5-10 3 8 1-5 4 9-1 5 3z
+        M-9-2l-4 10-9-3 3-9z
+        M-5-5L6 0l3 4-19 4z
+        ${stride[step % 2]}"/>
+        <path d="${step % 2 ? 'M3 0l10 7 6-3' : 'M5 0l10 2 6-6'}" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <circle cx="10" cy="-9" r="1.7" fill="#dbdec1"/>`;
+}
+
 export function explorer(pose = 0) {
-    // Separate silhouettes for each etched leg position. Origin at boot level.
-    const legs = [
-        'M-17-44L-27-25l-15 9-7-3-5 6 12 14h11l-2-9 18-8L2-31l13 8 9 20 3 3h24q3-9-13-10l-9-24-17-15z',
-        'M-19-43l-6 19-22-5-2-6-7 2-1 20 7 3 4-6 28 8L1-31l10 9 1 18 3 4h24q4-9-13-10l1-19-15-19z',
-        'M-17-43l9 20-13 14-7-1-4 6 5 4h21l3-8 13-14 6-20zm31 2 7 12-7 19 13 4 1 6H3l-3-8 6-18-15-13z',
-    ];
-    return `<g fill="${ink}" stroke="${ink}" stroke-linejoin="round" stroke-width="1.6">
-    <path d="${legs[pose]}"/>
-    <path d="M-18-47q-4-16 7-32l16-7 14 8-9 23 7 13-38 1z"/>
-    <path d="M-18-75l-7-5q-13-2-15 9l-5 22 9 5 12-1z"/>
-    <path d="M-11-83l8-16 12-13 16 2 8 10-1 14-4 10-19-1z"/>
-    <path d="M-16-79l4-10 22 1 11 10-8 4z"/>
-    <path d="${pose === 1 ? 'M12-76l17 15 9 1q8 0 7 8t-12 6L10-54z' : 'M11-71l11 10 13-12q9-6 13 2t-8 11Q18-31 8-53l-8-9z'}"/>
-    <path d="M-8-72l-18 12-3 15q-2 8 6 8 8-1 6-12l5-7 16-7z"/>
-    <g stroke="${glass}" stroke-width="3.1" fill="none">
-      <path d="M-28-62l10-7m-8 8-4 11m12 6 3-10 9-5M-37-64l10 2m6-14 3 6m25 4 7 8 8 1M8-52l7 6m-26-38 20 9M0-87l5-6"/>
-      <path d="M-16-31l6-6 9 2M-12-78l-2 7m4 17-3 8 13 1"/>
-    </g>
-    ${pose === 1 ? `<path fill="${ink}" stroke="${glass}" stroke-width="3" d="M-6-74l18 12 15-16q10-6 14 2t-7 12L19-46q-6 7-12 3L-13-60"/>` : ''}
-    <path fill="${glass}" stroke="none" d="M9-99l21 3 1 5-13 1-6-4-4 3zM-6-88l5-12 9-9-5 11zM15-82l12 4-7 3z"/>
-    <path stroke="none" d="M22-96l6 1-1 4-6-1zM27-90l9 5-4 7-7-4z"/>
+    if (pose !== 2)
+        return `<g transform="translate(0 -56) scale(2.25)" color="${ink}" fill="${ink}">${walker(pose)}</g>`;
+    // Seated with the pack on the ground and the head resting on bent knees.
+    return `<g fill="${ink}">
+        <path d="M-54-4v-35q0-8 9-8h11l-7 43zM-35-5l7-40q5-18 23-17l14 14-21 24 15 6 15-20 12 6 9 22 13 3v7H27L18-19 2 0h-30z"/>
+        <g transform="translate(11 -61) rotate(29)">
+            <path d="M-20-3q1-19 19-19T19-3h7v7h-48zM-14 8h29l-2 12-18 3z"/>
+            <path d="M3 12h7" stroke="${glass}" stroke-width="3"/>
+        </g>
+        <path d="M-12-43L0-33l23-7" stroke="${ink}" stroke-width="11" stroke-linecap="round" fill="none"/>
+        <path d="M-18-43L-3-30l22-5" stroke="${glass}" stroke-width="3" fill="none"/>
     </g>`;
 }
 const props: Record<WorldObjectKind, string> = {
@@ -87,14 +94,4 @@ export function prop(kind: WorldObjectKind, west = false) {
         `<path transform="rotate(${west ? -90 : 0} 0 -60)" fill="${glass}" d="M-5-46v-13h-13L0-73l18 14H5v13z"/>`
     );
 }
-export const bagIcon = `<path d="M-15 0v-22q1-6 9-7c0-7 12-7 12 0q9 1 9 7V0zM-21-4v-14h4v14zm38 0v-14h4v14z"/>
-<path d="M-10-15H10M-10-10H10" stroke="${glass}" stroke-width="2"/>`;
-export function die(face: number, x: number, y: number, k: number, inverted = false) {
-    const lit = ['', '4', '26', '246', '0268', '02468', '023568'];
-    return `<g transform="translate(${x} ${y}) scale(${k})">
-    <rect x="-87" y="-81" width="174" height="178" rx="22" fill="${ink}"/>
-    <rect x="-88" y="-88" width="176" height="176" rx="23" fill="${inverted ? ink : '#bdc6aa'}" stroke="${ink}" stroke-width="9"/>
-    <rect x="-79" y="-79" width="158" height="158" rx="17" fill="none" stroke="${inverted ? '#939c85' : ink}" stroke-width="2"/>
-    ${repeat(9, (i) => `<circle cx="${((i % 3) - 1) * 51}" cy="${(Math.floor(i / 3) - 1) * 51}" r="17" fill="${inverted ? '#dddcb7' : ink}" opacity="${lit[face].includes(String(i)) ? 1 : 0.071}"/>`)}
-    </g>`;
-}
+export const bagIcon = `<path fill-rule="evenodd" d="M-15 0v-23q0-6 9-6v-6H6v6q9 0 9 6V0zM-3-32v3h6v-3zM-21-4v-14h4v14zm38 0v-14h4v14zM-11-22h22v4h-22zM-10-13v9h20v-9zM-7-10H7v3H-7z"/>`;

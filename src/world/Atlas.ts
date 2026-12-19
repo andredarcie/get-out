@@ -4,14 +4,14 @@ import { ink } from './Segments';
 import { riskColors } from './Tactics';
 
 // Symbols are centred in their grid square, north at the top of the sheet.
-const signs: Record<LandmarkType, string> = {
-    station: 'M-14-13h28v19h-28zM-9 6l-6 8h6l6-8zm18 0 6 8H9L3 6zM-10-9v7h20v-7z',
+export const signs: Record<LandmarkType, string> = {
+    station: 'M-14 6v-17l5-4H9l5 4V6zM-10-10v7h20v-7zM-10 0v3h5V0zM5 0v3h5V0zM-10 8h6l-5 6h-7zm14 0h6l6 6H9z',
     blocks: 'M-17 12V-6h9v18zm12 0v-26H8v26zm16 0V-2h6v14zM-1-10v4h5v-4zm0 8v4h5v-4z',
     school: 'M-18-2 0-14 18-2h-4v14h-28V-2zm14 4v10h8V2z',
     hospital: 'M-5-14h10v9h9V5H5v9H-5V5h-9V-5h9z',
     pharmacy: 'M-5-14h10v9h9V5H5v9H-5V5h-9V-5h9zM-2-10v8h-8v4h8v8h4V2h8v-4H2v-8z',
     park: 'M-20 11l8-13h-4l8-12L0-2h-4l8 13ZM3 0l8-10 7 11h-3l7 10H7L3 4h4z',
-    ferris: 'M-12 14l6-9a12 12 0 1 1 12 0l6 9H6L0 5l-6 9zM-8-5a8 8 0 1 0 16 0 8 8 0 1 0-16 0z',
+    ferris: 'M-14-3a14 14 0 1 1 28 0 14 14 0 1 1-28 0M-10-3a10 10 0 1 0 20 0 10 10 0 1 0-20 0M-2-12h4v7h7v4H3l5 6-3 2-5-6-5 6-3-2 5-6h-6v-4h7zM-10 12h20v3h-20z',
     palace: 'M-19-4 0-14 19-4zm4 2h5V9h-5zm12 0h6V9h-6zm13 0h5V9h-5zm-28 13h36v3h-36z',
     pool: 'M-16-7l8-4 8 4 8-4 8 4v5l-8-4-8 4-8-4-8 4zm0 12 8-4 8 4 8-4 8 4v5l-8-4-8 4-8-4-8 4z',
     bridge: 'M-19 0h5v-11h5l9 8 9-8h5V0h5v5h-5v7H9V5H-9v7h-5V5h-5zM-9-6V0h6zm18 0L3 0h6z',

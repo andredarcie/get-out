@@ -21,10 +21,6 @@ const plates = `<defs>
     <pattern id="mesh" width="6" height="6" patternUnits="userSpaceOnUse">
       <path d="M-1 1l2-2m-2 8 8-8m-2 8 2-2" stroke="#222f28" stroke-width="1.6"/>
     </pattern>
-    <pattern id="survey" patternUnits="userSpaceOnUse" width="60" height="60">
-      <path d="M0 60V0H60V60Z" stroke="#24342c" stroke-opacity=".58" stroke-width="1.6" fill="none"/>
-      <path d="M0 5V0H5m50 0h5v5m0 50v5h-5M0 55v5h5" stroke="#233029" stroke-width="3" fill="none"/>
-    </pattern>
     <pattern id="scree" width="127" height="89" patternUnits="userSpaceOnUse">
       <path d="M14 9l3-2h4l-1 2zM9 15h4v2H9zm77 32h4l3 3h-6zM54 56h4v2h-4zm49-40h2v3h-2zM11 76h6l4 3H10zm54-53 3-4h5l-4 4zM79 78h5v2h-5z" fill="#263930"/>
       <path d="M33 33l10-4 16 3-14-1zm23 32 4-4 6 1 2 3zm51-49h7l-2-3h-4zM2 56h6v2H2zm95 18 4-3 4 3z" fill="#f4f1cc"/>
@@ -173,9 +169,9 @@ export function terrain(sector: WorldSector) {
     const side = rail ? railYard : park ? trees : bridge ? bank : tenements;
     const x = rail || bridge ? 330 : 210 + (seed % 5) * 60;
     const y = rail || bridge ? 210 : 150 + (seed % 3) * 60;
-    const ground = park ? '#a9b18e' : rail ? '#b3b59b' : bridge ? '#a1b1a6' : '#afb7a0';
+    const ground = park ? '#b4c490' : rail ? '#d8cd9c' : bridge ? '#a0c1bd' : '#cdc9a3';
     return `${plates}<g transform="translate(${left} ${top})" clip-path="url(#yard)">
-        <g clip-path="url(#field)">
+        <g clip-path="url(#field)" opacity=".53">
         <path d="M0 0h660v420H0z" fill="${ground}"/>
         ${repeat(15, (i) => {
             const px = (seed * 91 + i * 257) % 670;
@@ -187,8 +183,8 @@ export function terrain(sector: WorldSector) {
         ${pavement(sector, x, y)}
         ${repeat(park ? 40 : 18, (i) => `<use href="#weeds" x="${(i * 193 + seed * 129) % 654}" y="${(i * 89 + seed * 31) % 420}" opacity=".6"/>`)}
         ${repeat(3 + sector.danger, (i) => `<use href="#ash" transform="translate(${(i * 263 + seed * 139) % 661} ${(i * 73 + seed * 31) % 419}) scale(${0.47 + (i % 3) * 0.24})" opacity=".38"/>`)}
-        <path d="M0 0h660v420H0z" fill="url(#scree)" opacity=".49"/>
-        <path d="M0 0h660v420H0z" fill="url(#survey)" stroke="#243229" stroke-width="4"/>
+        <path d="M0 0h660v420H0z" fill="url(#scree)" opacity=".22"/>
+        <path d="M0 0h660v420H0z" fill="none" stroke="#424c36" stroke-width="2"/>
         </g>
         <g transform="translate(-70 0)">${side(seed)}</g>
         <g transform="translate(730 0) scale(-1 1)">${side(seed + 1)}</g>

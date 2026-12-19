@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="193" height="111">
+  <filter id="wear" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" seed="24" baseFrequency=".34 .46" numOctaves="3" stitchTiles="stitch" result="grain"/>
+    <feTurbulence type="fractalNoise" seed="8" baseFrequency=".052 .097" numOctaves="3" stitchTiles="stitch"/>
+    <feComposite in2="grain" operator="arithmetic" k2=".33" k3=".67"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 5 0 -1.08"/>
+  </filter>
+  <mask id="scuffs">
+    <rect width="100%" height="100%" fill="white"/>
+    <path d="M4 24l23-6m-9 4 17-5m113 54 25-13M70 98l17-8m14-48 7-11M38 66l27-2m59-53 9-3" stroke="black" stroke-opacity=".72" stroke-width=".8"/>
+    <path d="M16 54l38-16-16 6zm65-45 15-3-7 2zm24 69 7-5-5 5zm57-51 11-3-3 2z" />
+  </mask>
+  <g mask="url(#scuffs)"><rect width="100%" height="100%" filter="url(#wear)"/></g>
+</svg>

@@ -63,6 +63,8 @@ main:before,
 }
 .face {
     background:
+        radial-gradient(ellipse 12% 22% at 91% 56%, #e5d1a612, transparent),
+        radial-gradient(ellipse 14% 24% at 9% 58%, #d7cdaf14, transparent),
         linear-gradient(112deg, #d7d7bc0e, transparent 24%, #d9e0de0c 42%, transparent 59%),
         repeating-linear-gradient(0deg, #f6f4d709 0px, #fff0 1px, #06090822 2px, #fff0 3px),
         linear-gradient(140deg, #505755, #2a3333 37%, #363f3e 70%, #232828);
@@ -82,27 +84,57 @@ main:before,
     pointer-events: none;
 }
 .screws i {
+    --angle: 31deg;
     position: absolute;
-    width: 1.18cqw;
+    width: 1.58cqw;
     aspect-ratio: 1;
     border-radius: 50%;
-    transform: rotate(35deg);
+    background: radial-gradient(circle, #100f0c 58%, #090a09 64%, #2b2c27 69%, #111410 71%);
+    box-shadow: 0 .09em .09em #dedbc85e, 0 -.055em .1em #131611;
+}
+.screws i:before,
+.screws i:after {
+    content: '';
+    position: absolute;
+}
+.screws i:before {
+    inset: 9% 11% 13% 9%;
+    border-radius: 50%;
     background:
-        linear-gradient(#39332d, #231d19) center/70% 14% no-repeat,
-        linear-gradient(#221d19, #39342d) center/14% 70% no-repeat,
-        radial-gradient(at 35% 20%, #d5cdbb, #726e62 58%, #332f26 73%);
-    box-shadow:
-        0 0 0.13cqw 0.1cqw #151615,
-        inset 0 0.08cqw 0.04cqw #fff,
-        0.12cqw 0.18cqw 0.12cqw #ffffff30;
+        radial-gradient(circle at 28% 32%, #fff7d880, transparent 31%),
+        repeating-radial-gradient(circle, transparent 0 8%, #362b2540 10% 12%),
+        conic-gradient(from 23deg, #847867, #dfdaca 12%, #81735e 21%, #4d473e 40%, #aaa18a 53%, #685e52 65%, #ccc4ac 83%, #847867);
+    box-shadow: inset .05em .05em .06em #fcf0cfad, inset -.08em -.1em .14em #332817b5, .045em .08em .09em #000;
 }
-.screws i:nth-child(even) {
-    right: 0;
-    transform: rotate(-12deg);
+.screws i:after {
+    inset: 21% 23% 25% 21%;
+    transform: rotate(var(--angle));
+    clip-path: polygon(39% 0,61% 0,65% 35%,100% 39%,100% 61%,65% 65%,61% 100%,39% 100%,35% 65%,0 61%,0 39%,35% 35%);
+    background: radial-gradient(#090909 13%, #231f19 42%, #61523d 67%);
+    box-shadow: inset -.06em -.06em .07em #f1dfbd;
 }
-.screws i:nth-child(n + 3) {
-    bottom: 0;
+.screws i:nth-child(even) { right: 0; --angle: -13deg; }
+.screws i:nth-child(n + 3) { bottom: 0; --angle: 7deg; }
+.screws i:last-child { --angle: 47deg; }
+
+/* Screen printing follows the grain of the shell, including the worn edges. */
+.logo, .mural, .edition, .keys span, .shortcuts span, .options span, .stripes {
+    mask-image: url('./ink.svg');
+    mask-size: 164px 97px;
+    color: #dfd3b4;
+    opacity: .94;
 }
+.keys span, .shortcuts span, .options span {
+    display: block;
+    padding-inline: .1em;
+    mask-size: 117px 71px;
+    text-shadow: .03em .04em .03em #181d1966;
+    pointer-events: none;
+}
+.keys button:last-child span, .options button:last-child span, #world-log-btn span {
+    mask-position: -38px -27px;
+}
+#world-bag-btn span { mask-position: -65px -9px; }
 .logo,
 .edition {
     width: 14.3%;
@@ -144,6 +176,7 @@ h1 svg {
     display: flex;
     justify-content: space-between;
     border-block: 0.09cqw solid #c4bca052;
+    clip-path: polygon(0 0, 20% 0, 20% 100%, 80% 100%, 80% 0, 100% 0, 100% 100%, 0 100%);
     padding-block: 0.38cqw;
 }
 .stripes:before,
@@ -208,21 +241,21 @@ h1 svg {
 .frame {
     position: absolute;
     inset: 1.48cqw 1.64cqw;
-    background: linear-gradient(150deg, #040505 15%, #0c0d0d 40%, #656564 85%);
-    border-radius: 0.51cqw;
+    background: linear-gradient(155deg, #090b0a, #202422 63%, #656961);
+    border-radius: .65cqw;
     display: grid;
     place-items: center;
-    box-shadow: 0 0.09cqw #595858;
+    box-shadow: inset .12cqw .29cqw .32cqw #020403, 0 .1cqw #c3c3aa70;
 }
 #lcd-screen {
-    width: 97.5%;
+    width: 96%;
     aspect-ratio: 800/584;
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(118deg, #c4c9ac, #b1bda5 58%, #9ba994);
-    box-shadow: 0 0 0 0.14cqw #171914;
-    border-radius: 0.15cqw;
+    background: linear-gradient(119deg, #e0e1ba, #d1d5ae 55%, #b4c199);
+    box-shadow: 0 0 0 .17cqw #121815, 0 .21cqw .18cqw #bbc5a95e;
+    border-radius: .28cqw;
     touch-action: none;
 }
 #lcd-screen > svg {
@@ -234,17 +267,41 @@ h1 svg {
         monospace;
     fill: #191f1b;
 }
+/* The gasket casts a shadow on the reflective backing below the glass. */
 #lcd-screen:after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
     box-shadow:
-        inset 0.36cqw 0.6cqw 0.86cqw #22261cc2,
-        inset -0.15cqw -0.16cqw 0.36cqw #48513c9c;
+        inset .35cqw .62cqw .5cqw #17211bcc,
+        inset .58cqw .96cqw 1.46cqw #26352480,
+        inset -.2cqw -.17cqw .38cqw #2335249e;
     background:
-        radial-gradient(ellipse at center, transparent 54%, #15222026),
-        linear-gradient(119deg, #ffffff12, transparent 34%, transparent 66%, #fffbdf0c 66.2%, transparent 87%);
+        linear-gradient(165deg, #ffffda12, transparent 43%, #5267330a),
+        radial-gradient(ellipse at 43% 44%, transparent 42%, #112c2454 112%);
+}
+/* The reflection crosses the aperture and its black surround in one piece. */
+.frame:after {
+    content: '';
+    position: absolute;
+    inset: .12cqw;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        radial-gradient(ellipse 26% .32% at 27% 0%, #ffffff9c, transparent),
+        radial-gradient(ellipse .26% 29% at 100% 83%, #fffede78, transparent),
+        linear-gradient(117deg, transparent 14%, #f7fbff0e 14.2%, #fff2 22%, transparent 22.2% 23%, #ffffff16 23.2%, #ffffff06 38%, transparent 38.3%),
+        linear-gradient(156deg, #e8faff26, transparent 38% 73%, #c3e9ff0e),
+        radial-gradient(ellipse at 100% 92%, #f9f9d90e, transparent 48%);
+    box-shadow:
+        inset .1cqw .11cqw .09cqw #f1f9ff80,
+        inset -.12cqw -.15cqw .12cqw #bcd1d060,
+        inset .22cqw .26cqw .22cqw #e6f3f522,
+        0 .12cqw .09cqw #070e0b;
+}
+#electrodes .segment, #electrodes .readout, #electrodes .portrait-segments {
+    filter: drop-shadow(1.6px 2.4px 1px #26332052);
 }
 #terrain.day .ambient,
 #terrain.day .streetlights {
@@ -257,16 +314,6 @@ h1 svg {
 #terrain.night .ambient {
     fill: #203556;
     opacity: 0.35;
-}
-@media (prefers-reduced-motion: no-preference) {
-    .alert-signal {
-        animation: pulse 900ms steps(2) infinite alternate;
-    }
-    @keyframes pulse {
-        to {
-            opacity: 0.67;
-        }
-    }
 }
 [data-hit] {
     cursor: pointer;
@@ -331,13 +378,16 @@ button:focus-visible {
 }
 .cross:before {
     inset: 1% 1.5% 3.8%;
-    background: linear-gradient(145deg, #999891, #21201f 55%, #41413e);
+    background: linear-gradient(145deg, #b4b3a9, #686965 33%, #262724 53%, #111210 78%, #383a36);
 }
 .cross:after {
     inset: 2.9% 3% 4.9%;
     background:
-        radial-gradient(circle at 51% 54%, #343434 4%, #121212 15%, #0c0b0b 18%, transparent 19%),
-        linear-gradient(146deg, #434240, #242423 42%, #191919 72%, #30302f);
+        radial-gradient(circle at 50% 50%, transparent 13%, #0b0c0bd4 14%, #61615a69 15%, transparent 16%),
+        radial-gradient(circle at 53% 54%, #4e504e, #181918 13%, transparent 17%),
+        radial-gradient(ellipse at 48% 44%, #101211 9%, transparent 62%),
+        linear-gradient(90deg, #141515, #464845 8%, transparent 33% 67%, #30312f 92%, #101110),
+        linear-gradient(#696966, #383936 9%, #222421 41%, #343532 88%, #141514);
 }
 .pad button {
     position: absolute;
@@ -352,7 +402,8 @@ button:focus-visible {
     content: '';
     width: 42%;
     height: 30%;
-    background: #898777;
+    background: linear-gradient(145deg, #b1ad98, #79786e);
+    mask: url('./ink.svg') 45% 20% / 105px 61px;
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
     margin-top: -25%;
 }
@@ -368,14 +419,19 @@ button:focus-visible {
 .pad button:after {
     position: absolute;
     content: '';
-    inset: 61% 17% 18%;
-    background: repeating-linear-gradient(to bottom, #0b0c0c 0 25%, #4c4b45 26% 47%, transparent 48% 55%);
+    inset: 60% 20% 20%;
+    background: linear-gradient(#111210, #070807 33%, #676762 52%, #31322f 77%, transparent 80%) 0 0 / 100% 50%;
+    mask-image: linear-gradient(90deg, transparent, black 9% 91%, transparent);
 }
 .pad:has(.pressed),
 .pad:active {
-    transform: translateY(0.18cqw);
+    transform: perspective(38cqw) translateY(.1cqw) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
     filter: drop-shadow(0 0.13cqw 0.1cqw #23150e);
 }
+.pad:has(#dpad-up:is(.pressed,:active)) { --tilt-x: 4deg; }
+.pad:has(#dpad-down:is(.pressed,:active)) { --tilt-x: -4deg; }
+.pad:has(#dpad-left:is(.pressed,:active)) { --tilt-y: -4deg; }
+.pad:has(#dpad-right:is(.pressed,:active)) { --tilt-y: 4deg; }
 .pad button.pressed:before {
     background: #ada797;
 }
@@ -391,44 +447,69 @@ button:focus-visible {
     transform: rotate(-34deg);
 }
 .keys button {
+    position: relative;
     width: 40%;
     aspect-ratio: 1;
-    position: relative;
     transform: rotate(34deg);
+    font-size: 1cqw;
     border-radius: 50%;
-    background: radial-gradient(ellipse at 48% 58%, #b13e2d 10%, #922518 60%, #711b12 75%);
+    background: #110b09;
     box-shadow:
-        inset 0.05cqw 0.18cqw 0.17cqw #d58466,
-        inset -0.02cqw -0.19cqw 0.18cqw #980e07,
-        0 0.26cqw #8e150b,
-        0 0.4cqw 0.17cqw #360500,
-        0 0 0 0.3cqw #320a05,
-        0 0.46cqw 0.24cqw 0.14cqw #351206b0,
-        0 -0.21cqw 0.22cqw 0.17cqw #635448;
+        0 0 0 .25em #0b0c0b,
+        .05em .13em .09em .25em #85837799,
+        -.05em -.1em .1em .26em #0d0d0b;
 }
-.keys button:before {
+/* The plunger moves inside a stationary socket. */
+.keys button:before,
+.keys button:after {
     content: '';
     position: absolute;
-    inset: 9%;
     border-radius: 50%;
-    background: linear-gradient(153deg, #741d14, #c53f29 65%, #da6242);
-    box-shadow: 0 0.1cqw 0.1cqw #bf543d;
 }
-.keys button.pressed,
-.keys button:active {
-    transform: rotate(34deg) translateY(0.3cqw);
+.keys button:before {
+    inset: -4% 1% 6%;
+    background:
+        radial-gradient(ellipse at 42% 29%, transparent 50%, #50080066 84%),
+        conic-gradient(from 35deg, #db5139, #a92213, #721307, #9b2315, #d3452c, #ff9670, #db5139);
     box-shadow:
-        0 0 0 0.27cqw #410900,
-        inset 0 0.2cqw 0.32cqw #730800;
+        inset .055em .1em .075em #ffc89b96,
+        inset -.1em -.12em .11em #650f08b8,
+        0 .14em #891b0d, 0 .27em #641208, 0 .39em #370a06,
+        .09em .48em .26em #030201c9;
 }
+.keys button:after {
+    inset: 4% 9% 14%;
+    background:
+        radial-gradient(ellipse 52% 26% at 70% 96%, #ffbe8270, transparent),
+        radial-gradient(ellipse at 62% 68%, #f35934 0, #da4025 42%, #ad2413 80%, #801508);
+    box-shadow:
+        inset .13em .2em .35em #6c0e0587,
+        inset -.07em -.12em .14em #ff9b657a,
+        0 .065em .06em #ffb78970,
+        0 -.05em .05em #68130887;
+}
+.keys button:is(.pressed, :active):before,
+.keys button:is(.pressed, :active):after {
+    translate: 0 .36em;
+    filter: brightness(.85);
+}
+.keys button:is(.pressed, :active):before {
+    box-shadow: inset .08em .2em .33em #4e0804c4, 0 .07em #470800;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .keys button:before, .keys button:after, .pad, .options button:before, .shortcuts button:before {
+        transition: translate 65ms ease-out, transform 65ms ease-out, box-shadow 65ms ease-out, filter 65ms ease-out;
+    }
+}
+.keys #lcd-action-btn span { top: 138%; left: 56%; }
 .keys span {
     position: absolute;
-    top: 117%;
+    top: 127%;
     font:
         900 2.16cqw/1 Arial,
         sans-serif;
-    left: 40%;
-    transform: skew(-9deg);
+    left: 50%;
+    transform: translateX(-50%) skew(-7deg);
 }
 .shortcuts,
 .options {
@@ -436,7 +517,7 @@ button:focus-visible {
     justify-content: space-between;
     left: 32%;
     right: 32%;
-    bottom: 1.91cqw;
+    bottom: 1.76cqw;
 }
 .shortcuts button,
 .options button {
@@ -446,10 +527,10 @@ button:focus-visible {
     text-transform: uppercase;
     letter-spacing: 0.1em;
     width: 9cqw;
-    font-size: 1.29cqw;
+    font-size: 1.36cqw;
     line-height: 1;
     padding: 0.33cqw 0 0.27cqw;
-    gap: 0.51cqw;
+    gap: 0.73cqw;
 }
 .shortcuts button:before,
 .options button:before {
@@ -457,7 +538,9 @@ button:focus-visible {
     width: 74%;
     height: 1.54cqw;
     border-radius: 1cqw;
-    background: linear-gradient(#52514f, #161615 64%, #31302e);
+    background:
+        repeating-linear-gradient(90deg, #0003 0 .06em, #ffffff12 .09em .12em, transparent .15em .26em) center / 56% 64% no-repeat,
+        linear-gradient(#6e706a, #373935 29%, #262724 72%, #121310 96%);
     box-shadow:
         inset 0 0.11cqw 0.06cqw #86847d,
         0 0.17cqw #171612,
@@ -471,11 +554,11 @@ button:focus-visible {
     position: absolute;
     inset: -0.5cqw -0.4cqw;
 }
-.shortcuts button:active:before,
-.options button:active:before,
-button.pressed:before {
-    filter: brightness(0.7);
-    translate: 0 0.12cqw;
+.shortcuts button:is(:active,.pressed):before,
+.options button:is(:active,.pressed):before {
+    filter: brightness(.72);
+    translate: 0 .14em;
+    box-shadow: inset 0 .1em .12em #070807c2, 0 0 0 .14em #080807, 0 .09em .05em .17em #ffffff38;
 }
 .options {
     left: 4%;
@@ -485,17 +568,17 @@ button.pressed:before {
 }
 .options button {
     width: 45%;
-    font-size: 1.23cqw;
+    font-size: 1.36cqw;
 }
 .options button:before {
     height: 2.23cqw;
     width: 2.23cqw;
     border-radius: 50%;
-    background: linear-gradient(#c55440, #8e221a);
+    background: radial-gradient(circle at 34% 23%, #ef8a66, #c4412a 33%, #942412 73%, #5f160c 90%);
 }
 .options button[aria-pressed='false']:before,
 #full:before {
-    background: linear-gradient(#635e57, #191818);
+    background: radial-gradient(circle at 34% 23%, #84847d, #474843 33%, #21211f 73%, #0f100e 90%);
 }
 .speaker {
     display: flex;
@@ -537,7 +620,7 @@ button.pressed:before {
         inset: 4.5cqw;
     }
     .screws i {
-        width: 2cqw;
+        width: 3.1cqw;
     }
     .logo {
         left: 9%;
@@ -633,8 +716,7 @@ button.pressed:before {
         border-radius: 13cqw;
     }
     .keys button {
-        outline: 0.53cqw solid #461911;
-        outline-offset: 0.16cqw;
+        font-size: 2.36cqw;
     }
     .keys span {
         font-size: 5cqw;

@@ -128,7 +128,7 @@ const originalSectors: WorldSector[] = [
         y: 0,
         name: 'Posto da Margem',
         shortName: 'MARGEM',
-        subtitle: 'Vento norte. Suprimentos.',
+        subtitle: 'Uma seta pintada à mão.',
         act: 'Ato III',
         landmark: 'bridge',
         eventTitle: null,
@@ -250,7 +250,7 @@ const originalSectors: WorldSector[] = [
         exits: { n: true, s: true, e: true, w: false },
         objects: [
             { id: 'd1-ev', col: 1, row: 1, kind: 'event', label: 'Farmácia.', solid: true },
-            { id: 'd1-cache', col: 3, row: 0, kind: 'cache', label: 'Armário de remédios', solid: true },
+            { id: 'd1-cache', col: 3, row: 0, kind: 'cache', label: 'Armário vazio', solid: true },
         ],
     },
     {
