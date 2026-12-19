@@ -35,6 +35,10 @@ No celular, use os controles do aparelho ou toque no visor. Na estação, antes 
 
 A coluna do dado 1 mostra a perda total desse resultado. O visor marca **Fatal** quando a perda esgota a sanidade atual.
 
+## Som
+
+A trilha original começa no primeiro comando de jogo. Piano, cordas e vento acompanham a exploração. A pulsação avisa quando há inimigos em alerta, combate ou pouca sanidade. Na fronteira, uma segunda voz responde ao piano. Use **Som** ou **V** para silenciar a trilha e os efeitos. O navegador guarda a preferência e pausa o áudio quando a aba fica oculta.
+
 ## Verificar
 
 Com o servidor rodando, execute os testes de navegador. Substitua a URL se o Parcel indicar outra porta.
@@ -42,6 +46,7 @@ Com o servidor rodando, execute os testes de navegador. Substitua a URL se o Par
 ```sh
 npx playwright install chromium
 node scripts/e2e-full-run.js http://localhost:1234
+node scripts/audio-check.js http://localhost:1234
 node scripts/screenshot-check.js http://localhost:1234
 node scripts/playtest-solo.js http://localhost:1234
 node scripts/playtest-solo.js http://localhost:1234 test-artifacts/desvios desvios

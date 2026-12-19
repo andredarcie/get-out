@@ -228,3 +228,8 @@ Pedido: recuperar a atmosfera sombria da cidade mantendo o portátil solo.
 - Verificados o cliente da skill, o TypeScript estrito e a build Parcel. O HTML offline passou nos testes de toque, 54 setores, cinco tamanhos, diálogos, arte e reinício. O teste de jornada agora confere a coleta em D5, cancelamento, gasto de itens e avisos fatais. Corrigi o teste do kit para selecionar o item certo depois da nova recompensa verde.
 - scripts/playtest-solo.js concluiu 100 partidas padrão e 100 de desvios no Chromium sem alterar o dado. Nos cinco perfis originais, 42 vitórias contra 52 antes. Flanco sem preparo 12/20, centro 4/20, gelo 3/20, coleta 7/20, bolsa 16/20. Nos desvios, provisões 40/50 e corda 35/50.
 - Calibração direta no motor com 5.000 partidas por perfil. Flanco 55,3%, provisões 75,6%, corda 73,8%, centro 37,1%, gelo 25,7%, coleta 33,5%, bolsa 67,2%. São perfis automáticos. A percepção de dificuldade de uma pessoa em sua primeira partida continua sem medição.
+
+## 2026-12-19 — Trilha e efeitos
+- Trilha original em ré menor a 68 bpm, sintetizada em estéreo com Web Audio. A mixagem reage a perigo, fronteira, diálogos, rolagens e finais.
+- Passos alternados, coleta, alerta, papel, bolsa, dado e sinais de resultado. Som e V salvam a preferência localmente.
+- O teste scripts/audio-check.js mede a saída do compressor no navegador, verifica a suspensão e testa a preferência após recarregar.

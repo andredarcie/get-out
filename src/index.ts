@@ -9,7 +9,7 @@ const root = document.getElementById('lcd-screen')!;
 const renderer = new LcdRenderer(root, game);
 const announce = document.querySelector('output')!;
 const sound = document.getElementById('sound')!;
-let muted = false;
+sound.setAttribute('aria-pressed', String(!audio.muted));
 
 function draw() {
     renderer.render();
@@ -22,7 +22,7 @@ function advance(ms: number) {
     if (rolling && (previous !== game.dieFace || !game.remaining)) renderer.render();
     if (rolling && !game.remaining) {
         announce.textContent = 'Dado ' + game.roll + '. ' + root.getAttribute('aria-label');
-        if (!muted) game.rollSucceeded ? audio.playSuccessSound() : audio.playFailSound();
+        audio.result(game);
     }
 }
 let last = performance.now();
@@ -46,27 +46,32 @@ function press(key: Input) {
         return;
     }
     if (key === 'sound') {
-        muted = !muted;
-        audio.setMuted(muted);
-        sound.setAttribute('aria-pressed', String(!muted));
-        if (!muted) audio.playButtonSound();
+        audio.toggle();
+        sound.setAttribute('aria-pressed', String(!audio.muted));
+        audio.start(game)?.click();
         return;
     }
-    const { page, steps, sector } = game;
+    const { page, steps, sector, status, sanity } = game;
     if (game.remaining) return;
+    const alerted = game.board.enemies.some(e => e.alerted);
     game.press(key);
     if (game.remaining) last = performance.now();
     draw();
-    if (muted) return;
-    if (game.page === 'gameOver') game.victory ? audio.playVictorySound() : audio.playGameOverSound();
-    else if (game.remaining) audio.playDiceSound();
-    else if (game.sector !== sector) audio.playLcdSectorSound();
-    else if (steps !== game.steps) audio.playLcdStepSound();
-    else if (game.page === 'world' && page === 'world') audio.playLcdBlockedSound();
-    else if (game.page === 'event' || game.page === 'dialogue') audio.playLcdInteractSound();
-    else if (game.page === 'map' && page !== game.page) audio.playMapOpenSound();
-    else if (game.page === 'combat' || game.message.startsWith('Recolhido')) audio.playLcdInteractSound();
-    else audio.playButtonSound();
+    const mixer = audio.start(game);
+    if (!mixer) return;
+    if (game.page === 'gameOver') return mixer.cue(game.victory ? 'win' : 'loss');
+    if (game.remaining) return mixer.dice();
+    if (steps !== game.steps && page === 'world') mixer.step();
+    if (game.page === 'combat' || (!alerted && game.board.enemies.some(e => e.alerted))) mixer.cue('alert');
+    else if (game.sector !== sector && page === 'world') mixer.cue('sector');
+    else if (steps !== game.steps && game.message.startsWith('Recolhido')) mixer.cue('found');
+    else if (page === 'item' && (sanity < game.sanity || (status && !game.status))) mixer.cue('found');
+    else if (page !== game.page && (game.page === 'dialogue' || game.page === 'event')) mixer.cue('talk');
+    else if (page !== game.page && (game.page === 'map' || game.page === 'log')) mixer.cue('paper');
+    else if (page !== game.page && game.page === 'bag') mixer.cue('bag');
+    else if (page === 'world' && game.page === 'world') {
+        if (steps === game.steps) mixer.cue('blocked');
+    } else mixer.click();
 }
 const keys: Record<string, Input> = {
     ArrowUp: 'n',
@@ -156,7 +161,7 @@ function snapshot() {
                 ? { minimum: game.threshold, face: game.dieFace, remaining: game.remaining, result: game.roll }
                 : null,
         display: root.getAttribute('aria-label'),
-        muted,
+        muted: audio.muted,
         controls: 'Setas: mover ou escolher. Enter: A. Esc: B. M: mapa. B: bolsa. L: diário. F: tela. V: som.',
     });
 }
