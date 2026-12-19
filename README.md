@@ -21,8 +21,19 @@ No celular, use os controles do aparelho ou toque no visor. Na estação, antes 
 - No mapa, o fundo preto marca sua posição, o contorno marca o setor selecionado e a bandeira indica a fronteira. Uma, duas ou três barras indicam o risco. O visto marca os locais já explorados.
 - Dmytro tem uma moldura clara com cantos vermelhos. Pise sobre um sobrevivente com balão de fala para conversar. Os quatro cantos claros em volta de um objeto indicam que ele pode ser recolhido.
 - A exclamação indica que um inimigo detectou Dmytro. Após o alerta, ele anda uma casa a cada passo do jogador. O encontro vira um combate de dado.
-- Entre nos locais coloridos para decidir se vai explorar. Verde pede 2+, âmbar pede 3+ e vermelho pede 4+. Uma falha revela um inimigo. Em caso de sucesso, o suprimento fica visível no chão. O kit militar dos locais vermelhos recupera 25 pontos de sanidade.
-- Na fronteira, escolha entre o gelo e a ronda. Mesmo se o dado falhar, Dmytro pode passar se suportar a perda de sanidade.
+- Entre nos locais coloridos para decidir se vai explorar. Verde pede 2+, âmbar pede 3+ e vermelho pede 4+. Uma falha revela um inimigo. Em caso de sucesso, o suprimento fica visível no chão. O local verde dá provisões (+10 de sanidade), o âmbar dá um estojo (+20) e o vermelho dá um kit militar (+30).
+- Na Praça da Cultura e na fronteira há patrulhas nos dois flancos. Uma derrota contra um soldado custa 20 pontos de sanidade. Os demais adversários custam 14. Tirar 1 soma 8 à perda. Trauma e Medo custam mais 4 a cada setor novo. Curativos tratam Trauma e o crucifixo trata Medo.
+- Guarde provisões para esperar a ronda ou pegue uma corda na piscina (D5) ou no palácio (F3) para cruzar o gelo. O símbolo da corda desaparece do mapa assim que você a recolhe.
+- Na fronteira, compare as perdas de sanidade antes de jogar. A rota usa automaticamente uma unidade do recurso correspondente, se disponível. Sair sem jogar preserva a bolsa. Mesmo com uma falha, Dmytro atravessa se restar sanidade.
+
+| Travessia | Mínimo | Perda no acerto | Perda na falha | Perda no dado 1 |
+| --- | --- | --- | --- | --- |
+| Gelo sem corda | 5+ | 0 | 60 | 80 |
+| Gelo com corda | 3+ | 0 | 8 | 16 |
+| Ronda sem provisões | 3+ | 10 | 50 | 80 |
+| Ronda com provisões | 3+ | 0 | 15 | 27 |
+
+A coluna do dado 1 mostra a perda total desse resultado. O visor marca **Fatal** quando a perda esgota a sanidade atual.
 
 ## Verificar
 
@@ -32,8 +43,12 @@ Com o servidor rodando, execute os testes de navegador. Substitua a URL se o Par
 npx playwright install chromium
 node scripts/e2e-full-run.js http://localhost:1234
 node scripts/screenshot-check.js http://localhost:1234
+node scripts/playtest-solo.js http://localhost:1234
+node scripts/playtest-solo.js http://localhost:1234 test-artifacts/desvios desvios
 npm run build -- --public-url ./
 ```
+
+O teste `playtest-solo.js` joga 100 partidas completas no Chromium sem interface, com os dados do próprio jogo. A rodada padrão intercala 20 partidas de cada estilo (flanco, centro, gelo, coleta e uso da bolsa). A rodada `desvios` divide 100 partidas entre o flanco com provisões de Iryna e a rota da corda em D5. Cada execução precisa de uma pasta de saída nova. O arquivo `partidas.jsonl` guarda ações, rolagens, perdas e resultado de cada partida.
 
 As capturas ficam em `test-artifacts/lcd/`. Os scripts antigos de simulação em grupo e de fotos documentam a versão anterior. Consulte [a arquitetura](ARCHITECTURE.md) para detalhes.
 

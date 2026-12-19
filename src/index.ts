@@ -22,7 +22,7 @@ function advance(ms: number) {
     if (rolling && (previous !== game.dieFace || !game.remaining)) renderer.render();
     if (rolling && !game.remaining) {
         announce.textContent = 'Dado ' + game.roll + '. ' + root.getAttribute('aria-label');
-        if (!muted) game.roll >= game.threshold ? audio.playSuccessSound() : audio.playFailSound();
+        if (!muted) game.rollSucceeded ? audio.playSuccessSound() : audio.playFailSound();
     }
 }
 let last = performance.now();
@@ -144,6 +144,7 @@ function snapshot() {
         objects: game.objects,
         near: game.target?.label,
         actions: game.actions,
+        crossings: game.page === 'event' && game.sector.kind === 'border' ? game.crossings : undefined,
         cursor: game.cursor,
         bagItems: game.bag.map((item) => item.name + item.showAmount()),
         enemies: game.board.enemies,

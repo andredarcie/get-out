@@ -5,6 +5,8 @@ import { ink, glass, digits, explorer, bagIcon, die } from './Segments';
 
 import { portrait, adversary } from './Portrait';
 import { mapSymbol, paperMap } from './Atlas';
+import { searchRewards } from '../seeds/ItemSeeds';
+import { rope, food, ropeSites } from './Crossing';
 import { terrain } from './Terrain';
 import { boardArt, supply } from './BoardArt';
 import { riskColors, riskLabels } from './Tactics';
@@ -101,21 +103,21 @@ export class LcdRenderer {
         const destination = WORLD_SECTORS.find((s) => s.kind === 'border')!;
         const bearing = g.sector.y > 0 ? '↑' : g.sector.x < destination.x ? '→' : '←';
         const alert = g.board.enemies.some((e) => e.alerted);
-        const hint =
-            g.message ||
-            (alert
-                ? '! Perseguição'
-                : (g.target?.label ??
-                  (g.sector.kind === 'border'
-                      ? 'Pise na cancela'
-                      : 'Fronteira / ' + BORDER_CODE + ' ' + bearing)));
+        const hint = g.target
+            ? 'A · ' + g.target.label
+            : g.message ||
+              (alert
+                  ? '! Perseguição'
+                  : g.sector.kind === 'border'
+                    ? 'Pise na cancela'
+                    : 'Fronteira / ' + BORDER_CODE + ' ' + bearing);
         return `${boardArt(g, hitBox)}
         <path d="M0 500h800v6H0zM0 505h362l-27 79H0z"/>
         <path d="M20 521h67v46H20z" fill="#c4caae"/>
         ${text(54, 555, g.location, 33)}
         ${text(102, 555, g.sector.shortName, 34, 'start', '#d3d8be', 228)}
         <path d="M366 514h9l-21 62h-9zm14 0h5l-21 62h-5z" fill="${riskColors[g.sector.danger]}"/>
-        ${text(580, 555, hint, 32, 'middle', alert && !g.message ? riskColors[2] : ink, 385)}
+        ${text(580, 555, hint, 32, 'middle', alert && !g.message && !g.target ? riskColors[2] : ink, 385)}
         ${hitBox('map', 0, 507, 350, 77)}${hitBox(g.target ? 'a' : 'b', 351, 507, 449, 77)}`;
     }
     private title(name: string, sub = '') {
@@ -132,7 +134,11 @@ export class LcdRenderer {
                 const focus = index === g.cursor;
                 const color = focus ? paper : ink;
                 const item = g.page === 'bag' ? g.bag[index] : undefined;
-                const detail = item ? (item.recovery ? '+' + item.recovery + ' sanidade' : item.status.name) : '';
+                const detail = item
+                    ? item.recovery
+                        ? '+' + item.recovery + ' sanidade'
+                        : (item.status?.name ?? 'Travessia')
+                    : '';
                 return `<g transform="translate(0 ${y + i * height})">
             <path d="M35 1h730v${height - 5}H35z" fill="${ink}" opacity="${focus ? 1 : 0.085}"/>
             ${focus ? `<path d="M35 1h9v${height - 5}h-9z" fill="#ac4330"/>` : ''}
@@ -156,9 +162,12 @@ export class LcdRenderer {
                   : g.explored.has(focus.id)
                     ? 'Explorado'
                     : riskLabels[focus.danger];
+        const hasRope = (id: string) =>
+            ropeSites.includes(id) && (g.boards.get(id)?.loot.some((drop) => drop.item.name === rope) ?? true);
         const cells = WORLD_SECTORS.map(
             (s, i) => `<g transform="translate(${s.x * 79} ${s.y * 52})">
             ${mapSymbol(s, s.id === g.sector.id, g.visited.has(s.id), g.cursor === i, g.explored.has(s.id))}
+            ${hasRope(s.id) ? `<g transform="translate(63 15) scale(.48)">${supply(rope)}</g>` : ''}
             ${hitBox('pin' + i, 0, 0, 79, 52)}
             </g>`,
         ).join('');
@@ -171,14 +180,15 @@ export class LcdRenderer {
             </g>
         <path d="M26 447h76v44H26z"/>
         ${text(64, 481, sectorCode(focus), 32, 'middle', paper)}
-        ${text(119, 480, focus.name + ' / ' + description, 31, 'start', ink, 652)}`;
+        ${text(119, 480, focus.name + ' / ' + description + (hasRope(focus.id) ? ' · Corda' : ''), 31, 'start', ink, 652)}`;
     }
     private dice() {
         const g = this.game;
         const value = g.roll;
-        const won = value >= g.threshold;
-        const result = !value ? 'Rolando...' : won ? 'Sucesso' : 'Falha';
         const { text: description, delta } = g.rollEffect;
+        const fatal = g.sanity + delta <= 0;
+        const won = g.rollSucceeded;
+        const result = !value ? 'Rolando...' : fatal ? 'Fatal' : won ? 'Sucesso' : 'Falha';
         const diff = Math.min(100 - g.sanity, Math.max(-g.sanity, delta));
         const effect = description + (diff ? (diff > 0 ? ' +' : ' ') + diff : '');
         const title =
@@ -217,11 +227,55 @@ export class LcdRenderer {
             this.rows(324, 58)
         );
     }
+    private crossing() {
+        const g = this.game;
+        const options = g.crossings
+            .map((route, index) => {
+                const focus = g.cursor === index;
+                const color = focus ? paper : ink;
+                const cost = (x: number, amount: number) => {
+                    const fatal = amount >= g.sanity;
+                    return text(
+                        x,
+                        52,
+                        fatal ? 'Fatal' : amount ? '−' + amount : '0',
+                        fatal ? 28 : 34,
+                        'middle',
+                        fatal ? (focus ? '#ffac83' : riskColors[2]) : color,
+                        108,
+                    );
+                };
+                return `<g transform="translate(0 ${263 + index * 87})">
+                <path d="M35 0h730v81H35z" fill="${ink}" opacity="${focus ? 1 : 0.085}"/>
+                ${focus ? `<path d="M35 0h9v81h-9z" fill="#ac4330"/><path d="M55 27l15 13-15 13z" fill="${paper}"/>` : ''}
+                ${text(82, 34, g.actions[index], 31, 'start', color, 302)}
+                ${text(82, 66, route.prepared ? 'Usa ' + route.equipment + ' ×1' : 'Sem ' + route.equipment, 26, 'start', color, 302)}
+                ${cost(452, route.successCost)}${cost(578, route.failureCost)}${cost(703, route.criticalCost)}
+                ${hitBox('row' + index, 35, 0, 730, 86)}
+            </g>`;
+            })
+            .join('');
+        return (
+            panorama(35, 99, 295, 117) +
+            text(357, 139, g.sector.name, 40, 'start', ink, 410) +
+            text(357, 181, 'Perda de sanidade', 30, 'start') +
+            text(357, 213, 'Dado 1 é falha crítica', 25, 'start', ink, 410) +
+            text(82, 251, 'Rota / mínimo', 26, 'start') +
+            text(452, 251, 'Acerto', 25) +
+            text(578, 251, 'Falha', 25) +
+            text(703, 251, 'Dado 1', 25) +
+            options +
+            this.rows(437, 60, 2)
+        );
+    }
+
     private event() {
         const g = this.game;
-        const border = g.sector.kind === 'border';
+        if (g.sector.kind === 'border') return this.crossing();
         const danger = g.sector.danger;
-        const label = ['1 em 6 de inimigo', '2 em 6 de inimigo', '3 em 6 de inimigo · Kit militar'][danger];
+        const reward = searchRewards[danger];
+        const label =
+            danger + 1 + '/6 inimigo · ' + (danger === 1 ? 'Estojo' : reward.name) + ' +' + reward.recovery;
         const scene =
             panorama(35, 99, 365, 166) +
             text(424, 143, g.sector.name, 40, 'start', ink, 340) +
@@ -229,7 +283,6 @@ export class LcdRenderer {
             wrap(g.event?.text || g.sector.subtitle, 21)
                 .map((row, i) => text(424, 189 + i * 32, row, 27, 'start', ink, 338))
                 .join('');
-        if (border) return scene + this.rows(287, 68);
         return (
             scene +
             `<path d="M35 283h272l-19 51H35z" fill="${riskColors[danger]}"/>
@@ -304,7 +357,10 @@ export class LcdRenderer {
             case 'bag':
                 content = this.title(
                     'Bolsa  /  Dmytro',
-                    g.message || (g.status ? 'Aflição  /  ' + g.status.name : 'Sem aflições'),
+                    g.message ||
+                        (g.status
+                            ? g.status.name + ' / −' + g.status.healthPerHour + ' por setor novo'
+                            : 'Sem aflições'),
                 );
                 if (g.bag.length) {
                     content += this.rows(
@@ -325,13 +381,21 @@ export class LcdRenderer {
                 const item = g.selectedItem;
                 const effect = item.recovery
                     ? 'Recupera ' + item.recovery + ' de sanidade'
-                    : 'Alivia / ' + item.status.name;
+                    : item.status
+                      ? 'Alivia / ' + item.status.name
+                      : 'Protege ao cruzar o gelo';
+                const hint =
+                    item.name === rope
+                        ? 'Uso automático no gelo'
+                        : item.name === food
+                          ? 'Reserve 1 para esperar a ronda'
+                          : 'Estado / ' + (g.status?.name || 'Sem aflições');
                 content = `<path d="M35 110h186v186H35z" fill="#71806f" stroke="${ink}" stroke-width="4"/>
                    <g transform="translate(128 203) scale(3.32)">${supply(item.name)}</g>
                    ${text(249, 159, item.name, 40, 'start', ink, 514)}
                    <path d="M249 175h515" stroke="${ink}" stroke-width="3"/>
                    ${text(249, 216, effect, 30, 'start', ink, 514)}
-                   ${text(249, 270, g.message || 'Estado / ' + (g.status?.name || 'Sem aflições'), 28, 'start', g.message ? riskColors[2] : ink, 514)}
+                   ${text(249, 270, g.message || hint, 28, 'start', g.message ? riskColors[2] : ink, 514)}
                    ${this.rows(327, 77)}`;
                 break;
             }
@@ -344,7 +408,7 @@ export class LcdRenderer {
                         'A ou Enter para agir. B para voltar.',
                         'Cada passo dá um turno ao inimigo.',
                         '! Indica que você foi detectado.',
-                        'No dado, 6 é crítico. 1 é falha crítica.',
+                        'Corda em D5 e F3. Guarde provisões.',
                     ]
                         .map((s, i) => text(400, 199 + 54 * i, s, 29))
                         .join('');

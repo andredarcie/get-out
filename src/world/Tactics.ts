@@ -1,4 +1,6 @@
 import { STAGE_COLS, STAGE_ROWS, WORLD_COLS, WorldSector } from './WorldMap';
+import { Item } from '../entities/Item';
+import { rope, ropeSites } from './Crossing';
 import { survivors } from './Survivors';
 import { ItemSeeds } from '../seeds/ItemSeeds';
 
@@ -166,6 +168,12 @@ export function createBoard(sector: WorldSector) {
         alerted: false,
         kind: enemyKinds[(seed + i) % enemyKinds.length],
     }));
-    const loot = [{ col: 3, row: 4, item: ItemSeeds.getFixedItem(seed) }];
+    // The outer lanes remain walkable. Both patrols are visible before they detect Dmytro.
+    if (sector.id === 'e2' || sector.kind === 'border') {
+        enemies.push({ col: 1, row: 3, alerted: false, kind: sector.kind === 'border' ? 'Rebelde' : 'Soldado' });
+        if (sector.kind === 'border') enemies.push({ col: 9, row: 4, alerted: false, kind: 'Rebelde' });
+    }
+    const item = ropeSites.includes(sector.id) ? new Item(rope) : ItemSeeds.getFixedItem(seed);
+    const loot = [{ col: 3, row: 4, item }];
     return { site, obstacles, enemies, loot, npc: survivors[sector.id] };
 }

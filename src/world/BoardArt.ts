@@ -131,6 +131,7 @@ const wreck = `<g stroke="#27332a" stroke-width="2">
 
 export function supply(name: string) {
     const symbol: Record<string, string> = {
+        Corda: 'M-13 1a13 13 0 1 1 26 0 13 13 0 1 1-26 0zM-7 1a7 7 0 1 1 14 0 7 7 0 1 1-14 0zM-10 9l-6 6m27-7 5 8',
         Cantil: 'M-5-11v-5H5v5l7 6v16l-4 4H-8l-4-4V-5zM-12-3h24M-12 7h24',
         Morfina: 'M-9-8h18v17H-9zM0-8v-7m-6 0H6M0 9v9M4-2h5M4 3h5',
         Cafeína: 'M-12-11H8V8L4 13H-8l-4-5zM8-8h7V4H8',
@@ -154,7 +155,7 @@ export function supply(name: string) {
           pill
               ? capsule
               : symbol[name]
-                ? `<path d="${symbol[name]}"/>`
+                ? `<path d="${symbol[name]}" fill-rule="evenodd"/>`
                 : `<path d="M-6-10v-6H6v6M-16-10h32v24h-32z"/>
         <path d="M-3-7h6v6h6v6H3v6h-6V5h-6v-6h6z" stroke="none" fill="${kit ? red : ink}"/>`
       }

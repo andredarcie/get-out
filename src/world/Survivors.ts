@@ -20,12 +20,12 @@ export const survivors: Partial<Record<string, Survivor>> = {
         replies: [
             {
                 label: 'Ouvir Iryna',
-                text: 'Meu irmão ia me encontrar aqui. Vou esperar mais um pouco. Leve estas provisões. Guardei para ele.',
+                text: 'Meu irmão não voltou. Leve estas provisões. Vai precisar delas se esperar a ronda na fronteira.',
                 outcome: 'gift',
             },
             {
                 label: 'Perguntar por abrigo',
-                text: 'O Palácio Energetik ainda tem paredes de pé. Procure em F3, perto da fronteira.',
+                text: 'O Palácio em F3 ainda tem paredes de pé. Lá e na piscina em D5 tem corda pra cruzar o gelo.',
             },
         ],
     },

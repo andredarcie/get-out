@@ -1,10 +1,13 @@
+import { food } from '../world/Crossing';
 import { Item } from '../entities/Item';
 import { StatusSeeds } from './AfflictionSeeds';
 
-/**
- * Cada item alivia exatamente uma aflição. Encontrar o item certo
- * para a aflição certa é o coração da economia de recursos do jogo.
- */
+export const searchRewards = [
+    { name: food, recovery: 10 },
+    { name: 'Estojo de primeiros socorros', recovery: 20 },
+    { name: 'Kit militar', recovery: 30 },
+];
+
 export class ItemSeeds {
     private static readonly _blueprints: Array<{ name: string; cures: string }> = [
         { name: 'Diazepam', cures: 'Ansiedade' },
@@ -19,18 +22,8 @@ export class ItemSeeds {
         { name: 'Anfetamina', cures: 'Pânico' },
     ];
 
-    public static getOneRandomItem(): Item {
-        return this.getFixedItem(this.getRandomArbitrary(0, this._blueprints.length));
-    }
-
     public static getFixedItem(index: number): Item {
         const blueprint = this._blueprints[index % this._blueprints.length];
-        const item = new Item(blueprint.name, StatusSeeds.getStatusByName(blueprint.cures));
-        item.amount = 1;
-        return item;
-    }
-
-    private static getRandomArbitrary(min: number, max: number) {
-        return Math.floor(Math.random() * (max - min) + min);
+        return new Item(blueprint.name, StatusSeeds.getStatusByName(blueprint.cures));
     }
 }

@@ -220,3 +220,11 @@ Pedido: recuperar a atmosfera sombria da cidade mantendo o portátil solo.
 - Iluminação de fim de tarde e noite muda com a hora, sem consumir turnos. Sinais de alerta respeitam a preferência por redução de movimento. Novos ícones na bolsa e no chão e novo diário.
 - Verificação final em 17/12. TypeScript estrito e Parcel passaram. O HTML offline passou no percurso até a fronteira, nos diálogos, no teste de tela cheia e de reinício, na inspeção das áreas de toque de 4.158 casas, nos 54 painéis de exploração e em cinco tamanhos de tela. Capturas em test-artifacts/lcd.
 - Próxima verificação sugerida em um celular físico, especialmente o contraste do LCD sob luz direta.
+
+## 2026-12-17 — Equilíbrio das rotas solo
+- Mantive o mapa fixo. Os flancos da praça E4 e da fronteira E1 têm patrulhas visíveis. Trauma custa 4 extras por setor novo e a derrota contra soldado custa 20, mais 8 se sair 1.
+- As buscas verdes, âmbar e vermelhas dão 10, 20 e 30 de recuperação. A bolsa indica os usos alternativos. Iryna dá pistas sobre a comida e as cordas de D5 e F3, que também aparecem no mapa.
+- A fronteira exibe mínimo, perdas e resultados fatais de cada rota antes da decisão. A mesma regra de Crossing.ts alimenta a prévia e o desfecho. Sair mantém a bolsa. Confirmar o resultado consome uma unidade do recurso ligado à rota.
+- Verificados o cliente da skill, o TypeScript estrito e a build Parcel. O HTML offline passou nos testes de toque, 54 setores, cinco tamanhos, diálogos, arte e reinício. O teste de jornada agora confere a coleta em D5, cancelamento, gasto de itens e avisos fatais. Corrigi o teste do kit para selecionar o item certo depois da nova recompensa verde.
+- scripts/playtest-solo.js concluiu 100 partidas padrão e 100 de desvios no Chromium sem alterar o dado. Nos cinco perfis originais, 42 vitórias contra 52 antes. Flanco sem preparo 12/20, centro 4/20, gelo 3/20, coleta 7/20, bolsa 16/20. Nos desvios, provisões 40/50 e corda 35/50.
+- Calibração direta no motor com 5.000 partidas por perfil. Flanco 55,3%, provisões 75,6%, corda 73,8%, centro 37,1%, gelo 25,7%, coleta 33,5%, bolsa 67,2%. São perfis automáticos. A percepção de dificuldade de uma pessoa em sua primeira partida continua sem medição.

@@ -22,7 +22,8 @@ import {
     same,
     riskLabels,
 } from './world/Tactics';
-import { ItemSeeds } from './seeds/ItemSeeds';
+import { searchRewards } from './seeds/ItemSeeds';
+import { crossingOptions, crossingCost, rope } from './world/Crossing';
 import { Item } from './entities/Item';
 import { Status } from './entities/Status';
 import type { Survivor } from './world/Survivors';
@@ -46,7 +47,6 @@ export type Page =
 export const rollDuration = 1080;
 const shortcuts = ['map', 'bag', 'log'] as const;
 const menu = ['map', 'bag', 'log', 'help', 'reset'] as const;
-const border = ['Cruzar o gelo', 'Esperar a ronda'];
 
 export class Game {
     page: Page = 'world';
@@ -111,9 +111,12 @@ export class Game {
     get risk() {
         return riskLabels[this.sector.danger];
     }
+    get crossings() {
+        return crossingOptions(this.bag);
+    }
     get threshold() {
         if (this.test === 'fight') return this.opponent?.kind === 'Soldado' ? 4 : 3;
-        if (this.test === 'border') return this.choice === 0 ? 4 : 3;
+        if (this.test === 'border') return this.crossings[this.choice].minimum;
         return 2 + this.sector.danger;
     }
     private blocked(cell: Cell) {
@@ -129,7 +132,7 @@ export class Game {
                 return ['Mapa', 'Bolsa', 'Diário', 'Como jogar', 'Reiniciar'];
             case 'event':
                 return this.sector.kind === 'border'
-                    ? [border[0] + '  /  4+', border[1] + '  /  3+', 'Sair']
+                    ? [...this.crossings.map((option) => option.label + ' / ' + option.minimum + '+'), 'Sair']
                     : ['Explorar  /  ' + (2 + this.sector.danger) + '+', 'Sair'];
             case 'combat':
                 return ['Jogar dado'];
@@ -147,7 +150,7 @@ export class Game {
             case 'bag':
                 return this.bag.map((item) => item.name + item.showAmount());
             case 'item':
-                return ['Usar', 'Descartar'];
+                return [this.selectedItem.name === rope ? 'Guardar' : 'Usar', 'Descartar'];
             case 'map':
                 return WORLD_SECTORS.map((s) => s.name);
             case 'log':
@@ -255,9 +258,7 @@ export class Game {
                 return;
             }
             this.gifts.add(npc.name);
-            const item = new Item(npc.gift!, ItemSeeds.getOneRandomItem().status);
-            item.recovery = 10;
-            item.amount = 1;
+            const item = new Item(npc.gift!, undefined, 10);
             this.placeLoot(item);
             this.message = npc.name + ' deixou ' + item.name + ' no chão.';
             this.note(this.message);
@@ -325,34 +326,27 @@ export class Game {
     }
 
     private dropReward() {
-        const item = ItemSeeds.getOneRandomItem();
-        const risk = this.sector.danger;
-        if (risk) {
-            const recovery = risk * 10 + 5;
-            const reward = new Item(risk === 2 ? 'Kit militar' : 'Estojo de primeiros socorros', item.status);
-            reward.recovery = recovery;
-            reward.amount = 1;
-            this.placeLoot(reward);
-        } else this.placeLoot(item);
+        const { name, recovery } = searchRewards[this.sector.danger];
+        this.placeLoot(new Item(name, undefined, recovery));
     }
 
     private placeLoot(item: Item) {
-        const p = neighbors(this).find(
-            (p) => !this.blocked(p) && !this.occupied(p) && !this.board.loot.some((o) => same(o, p)),
-        );
+        const { site, npc, loot } = this.board;
+        const available = (p: Cell) =>
+            !same(this, p) &&
+            !same(site, p) &&
+            !(npc && same(npc, p)) &&
+            !this.blocked(p) &&
+            !this.occupied(p) &&
+            !loot.some((drop) => same(drop, p));
+        const p = neighbors(this).find(available);
         const cell =
             p ??
             Array.from({ length: STAGE_COLS * STAGE_ROWS }, (_, i) => ({
                 col: i % STAGE_COLS,
                 row: Math.floor(i / STAGE_COLS),
             }))
-                .filter(
-                    (p) =>
-                        !same(this, p) &&
-                        !this.blocked(p) &&
-                        !this.occupied(p) &&
-                        !this.board.loot.some((o) => same(p, o)),
-                )
+                .filter(available)
                 .sort((a, b) => distance(a, this) - distance(b, this))[0];
         this.board.loot.push({ ...cell, item });
         this.message = 'Achado no chão: ' + item.name;
@@ -365,13 +359,17 @@ export class Game {
     private use() {
         const item = this.selectedItem;
         if (!this.cursor) {
+            if (item.name === rope) {
+                this.open('bag', this.itemIndex);
+                return;
+            }
             if (item.recovery) {
                 if (this.sanity === 100) {
                     this.message = 'Sanidade cheia.';
                     return;
                 }
                 this.change(item.recovery, item.name);
-            } else if (item.status !== this.status) {
+            } else if (!item.status || item.status !== this.status) {
                 this.message = 'Não há essa aflição.';
                 return;
             } else {
@@ -414,17 +412,28 @@ export class Game {
         if (!this.roll) return { text: '', delta: 0 };
         const win = this.roll >= this.threshold;
         if (this.test === 'border') {
+            const cost = crossingCost(this.crossings[this.choice], this.roll);
             return {
-                text: win ? 'Travessia segura' : 'Travessia',
-                delta: win ? 0 : -(this.choice ? 15 : 45) - (this.roll === 1 ? 12 : 0),
+                text:
+                    cost >= this.sanity
+                        ? 'Travessia fatal'
+                        : !win
+                          ? 'Travessia'
+                          : cost
+                            ? 'Espera sem comida'
+                            : 'Passagem livre',
+                delta: -cost,
             };
         }
         if (this.test === 'search')
             return { text: win ? 'Suprimento encontrado' : 'Inimigo na entrada', delta: 0 };
         return {
             text: win ? 'Inimigo derrotado' : 'Você recuou',
-            delta: win ? 0 : -(this.opponent?.kind === 'Soldado' ? 22 : 14) - (this.roll === 1 ? 8 : 0),
+            delta: win ? 0 : -(this.opponent?.kind === 'Soldado' ? 20 : 14) - (this.roll === 1 ? 8 : 0),
         };
+    }
+    get rollSucceeded() {
+        return this.roll >= this.threshold && this.sanity + this.rollEffect.delta > 0;
     }
     private resolve() {
         if (!this.roll) return;
@@ -433,6 +442,14 @@ export class Game {
         this.note('Dado ' + this.roll + ' / mínimo ' + this.threshold);
         this.open('world');
         if (this.test === 'border') {
+            const route = this.crossings[this.choice];
+            if (route.prepared) {
+                const index = this.bag.findIndex((item) => item.name === route.equipment);
+                const item = this.bag[index];
+                item.decreaseAmount();
+                if (!item.amount) this.bag.splice(index, 1);
+                this.note('Usei ' + route.equipment + ' na fronteira.');
+            }
             this.change(result.delta, result.text);
             if (!this.sanity) return;
             this.victory = true;

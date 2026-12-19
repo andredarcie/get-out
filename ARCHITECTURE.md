@@ -6,7 +6,8 @@
 
 - `world/WorldMap.ts` define setores, conexões e objetos sólidos. A grade global mede 9 × 6 e cada setor tem 11 × 7 posições. O canto superior esquerdo é a origem. As coordenadas impressas usam colunas A–I e linhas 1–6.
 - `visited` controla o custo de viagem. `explored` registra os encontros resolvidos e `gifts` registra os presentes dos sobreviventes. Consultar um evento e voltar antes de escolher preserva o encontro.
-- `seeds/EventSeeds.ts` associa cada título a um teste, busca, refúgio ou travessia. Um único estado de aflição afeta o custo por hora e a perda por falha. A bolsa agrupa objetos iguais. As associações entre itens e aflições estão em `ItemSeeds` e `AfflictionSeeds`.
+- `seeds/EventSeeds.ts` associa cada título a um teste, busca, refúgio ou travessia. A aflição aumenta o custo de entrar em um setor novo. O risco do local determina o suprimento da busca em `searchRewards`. A bolsa agrupa objetos iguais. As associações entre itens e aflições estão em `ItemSeeds` e `AfflictionSeeds`.
+- `world/Crossing.ts` calcula as condições de cada rota conforme a bolsa. A prévia, o mínimo do dado e o desfecho consultam a mesma tabela de custos. A confirmação do resultado consome uma unidade do equipamento da rota, inclusive em caso de falha.
 - `advanceTime` controla a animação do dado. O resultado é sorteado uma única vez no fim do intervalo. A tela de resultado e a aplicação da consequência consultam `rollEffect`. O fim da partida ocorre ao perder toda a sanidade ou concluir a travessia.
 
 ## Apresentação

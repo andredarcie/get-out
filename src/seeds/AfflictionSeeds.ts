@@ -1,10 +1,6 @@
 import { Status, StatusEffect } from '../entities/Status';
 
-/**
- * Aflições drenam sanidade a cada hora de caminhada. Calibradas para
- * uma travessia de ~8 etapas: uma aflição adquirida cedo e não tratada
- * é uma espiral da morte — itens existem para quebrá-la.
- */
+// Custo adicional ao entrar em um setor ainda não visitado.
 export class StatusSeeds {
     public static items: Status[] = [
         new Status('Ansiedade', 4, StatusEffect.NEGATIVE),
@@ -16,7 +12,7 @@ export class StatusSeeds {
         new Status('Alucinações', 6, StatusEffect.NEGATIVE),
         new Status('Pânico', 6, StatusEffect.NEGATIVE),
         new Status('Desespero', 7, StatusEffect.NEGATIVE),
-        new Status('Trauma', 8, StatusEffect.NEGATIVE),
+        new Status('Trauma', 4, StatusEffect.NEGATIVE),
     ];
 
     public static getStatusByName(name: string): Status {
